@@ -10,5 +10,14 @@ contextBridge.exposeInMainWorld('ImageEditorPreload', {
   importToProject: (payload) => ipcRenderer.invoke('image-editor-import', payload),
   onProjectsChanged: (callback) => {
     ipcRenderer.on('image-editor-projects-changed', () => callback());
-  }
+  },
+  // 统一的 AI 模型配置存储（与 AI 助手、SOLO、扩展编辑器共用）
+  getAiModelConfigs: () => ipcRenderer.invoke('ai-get-model-configs'),
+  // tw-ai-proxy 转发协议的能力令牌（主进程按窗口来源签发）
+  getAiProxyToken: (targets) => ipcRenderer.invoke('ai-get-proxy-token', {targets}),
+  onAiModelConfigsChanged: (callback) => {
+    ipcRenderer.on('ai-model-configs-changed', (event, data) => callback(data));
+  },
+  // section: 打开后直达的设置分区（'ai' = 桌面设置的 AI 模型页）
+  openDesktopSettings: (section) => ipcRenderer.invoke('open-desktop-settings', section)
 });

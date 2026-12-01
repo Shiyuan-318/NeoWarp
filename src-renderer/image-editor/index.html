@@ -333,11 +333,21 @@
         color: var(--text-dim); background: var(--bg-2);
       }
       .panel-head:hover { color: var(--text); }
-      .panel-head .chev { margin-left: auto; transition: transform 0.15s ease; }
+      .panel-head .chev { margin-left: auto; transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1); }
       .panel-head .chev svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
       .panel-sec.collapsed .chev { transform: rotate(-90deg); }
-      .panel-sec.collapsed .panel-body { display: none; }
-      .panel-body { padding: 10px 12px 14px; }
+      /* 折叠/展开过渡：max-height 由 JS 量取内容高度后动画，收起后高度归零 */
+      .panel-body {
+        padding: 10px 12px 14px;
+        overflow: hidden;
+        opacity: 1;
+        transition:
+          max-height 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+          opacity 0.2s ease,
+          padding-top 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+          padding-bottom 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .panel-sec.collapsed .panel-body { max-height: 0; opacity: 0; padding-top: 0; padding-bottom: 0; }
       .panel-toggle-edge {
         position: absolute; right: 0; top: 50%; transform: translateY(-50%);
         width: 14px; height: 50px; z-index: 12;
@@ -479,6 +489,122 @@
       }
       .text-editor.visible { display: block; }
 
+      /* ===== AI 助手抽屉 ===== */
+      .ai-drawer {
+        position: absolute; top: 10px; right: 10px; bottom: 10px; width: 344px;
+        max-width: calc(100% - 20px);
+        display: flex; flex-direction: column; min-height: 0;
+        background: var(--panel); border: 1px solid var(--border-strong);
+        border-radius: 10px; box-shadow: var(--shadow-pop); z-index: 30;
+        opacity: 0; transform: translateX(20px) scale(0.985); pointer-events: none;
+        transition: opacity 0.2s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .ai-drawer.open { opacity: 1; transform: none; pointer-events: auto; }
+      .ai-head {
+        flex-shrink: 0; height: 42px; display: flex; align-items: center; gap: 6px;
+        padding: 0 8px 0 12px; border-bottom: 1px solid var(--border);
+      }
+      .ai-head-title { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+      .ai-head-title svg { width: 15px; height: 15px; fill: currentColor; color: var(--accent); }
+      .ai-chip {
+        margin-left: auto; max-width: 118px; height: 22px; padding: 0 8px;
+        border-radius: 11px; background: var(--panel-2); border: 1px solid var(--border);
+        color: var(--text-dim); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .ai-chip:hover { color: var(--text); border-color: var(--border-strong); }
+      .ai-icon-btn {
+        width: 24px; height: 24px; border-radius: 5px; flex-shrink: 0;
+        display: flex; align-items: center; justify-content: center; color: var(--text-dim);
+      }
+      .ai-icon-btn:hover { background: var(--panel-2); color: var(--text); }
+      .ai-icon-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+      .ai-messages {
+        flex: 1; min-height: 0; overflow-y: auto; padding: 12px 10px;
+        display: flex; flex-direction: column; gap: 9px;
+      }
+      .ai-msg { max-width: 94%; padding: 8px 10px; border-radius: 8px; font-size: 12.5px; line-height: 1.65; word-break: break-word; user-select: text; }
+      .ai-msg.user { align-self: flex-end; background: var(--accent); color: #fff; border-bottom-right-radius: 3px; white-space: pre-wrap; }
+      .ai-msg.error { align-self: stretch; max-width: none; padding: 2px 0; background: transparent; color: #ff9c9c; font-size: 12px; }
+      .ai-msg-body { user-select: text; }
+      .ai-msg-body .ai-pre { margin: 6px 0; padding: 7px 8px; border-radius: 5px; background: rgba(0,0,0,0.22); overflow-x: auto; white-space: pre; font-family: "Cascadia Code", Consolas, monospace; font-size: 11.5px; }
+      .ai-msg-body code { padding: 1px 4px; border-radius: 3px; background: rgba(0,0,0,0.22); font-family: "Cascadia Code", Consolas, monospace; font-size: 11.5px; }
+      /* AI 输出不使用气泡：整轮对话按“任务过程 + 最终回答”组织 */
+      .ai-turn { display: flex; flex-direction: column; gap: 7px; align-self: stretch; max-width: 100%; }
+      .ai-turn-process { display: flex; flex-direction: column; gap: 6px; }
+      .ai-process-toggle {
+        align-self: flex-start; height: 24px; padding: 0 9px;
+        display: inline-flex; align-items: center; gap: 6px;
+        border-radius: 5px; background: var(--panel-2); border: 1px solid var(--border);
+        color: var(--text-dim); font-size: 11px; white-space: nowrap;
+      }
+      .ai-process-toggle:hover { color: var(--text); border-color: var(--border-strong); }
+      .ai-process-toggle .chev { display: inline-block; transition: transform 0.18s ease; font-size: 10px; }
+      .ai-process-toggle.open .chev { transform: rotate(90deg); }
+      .ai-process-wrap {
+        display: grid; grid-template-rows: 1fr; opacity: 1;
+        transition: grid-template-rows 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+      }
+      .ai-turn-process.collapsed .ai-process-wrap { grid-template-rows: 0fr; opacity: 0; }
+      .ai-process-body { min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 8px; }
+      .ai-turn-final { display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; line-height: 1.7; user-select: text; }
+      .ai-round { font-size: 12.5px; line-height: 1.7; color: var(--text); }
+      .ai-reasoning {
+        margin: 2px 0 7px; padding: 2px 0 2px 9px;
+        border-left: 2px solid var(--border-strong);
+        color: var(--text-dim); font-size: 11.5px; user-select: text;
+      }
+      .ai-reasoning summary {
+        cursor: pointer; outline: none; user-select: none;
+        color: var(--text-dim); font-size: 11px; letter-spacing: 0.4px;
+      }
+      .ai-reasoning summary::-webkit-details-marker { display: none; }
+      .ai-reasoning summary::before { content: '▸'; display: inline-block; margin-right: 5px; transition: transform 0.15s ease; }
+      .ai-reasoning[open] summary::before { transform: rotate(90deg); }
+      .ai-reasoning-text { margin-top: 4px; white-space: pre-wrap; line-height: 1.65; color: var(--text-dim); word-break: break-word; }
+      .ai-thinking { display: inline-flex; gap: 3px; padding: 2px 0; }
+      .ai-thinking i { width: 5px; height: 5px; border-radius: 50%; background: var(--text-dim); animation: ai-dot 1s infinite ease-in-out; }
+      .ai-thinking i:nth-child(2) { animation-delay: 0.15s; }
+      .ai-thinking i:nth-child(3) { animation-delay: 0.3s; }
+      @keyframes ai-dot { 0%, 70%, 100% { opacity: 0.28; transform: translateY(0); } 35% { opacity: 1; transform: translateY(-2px); } }
+      .ai-tool-card {
+        padding: 6px 8px; border-radius: 6px;
+        background: var(--panel-2); border: 1px solid var(--border);
+        font-size: 11.5px; line-height: 1.5;
+      }
+      .ai-tool-name { display: flex; align-items: center; gap: 6px; font-weight: 600; color: var(--text); }
+      .ai-tool-name svg { width: 12px; height: 12px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .ai-tool-status { margin-left: auto; font-weight: 500; color: var(--text-dim); font-size: 11px; }
+      .ai-tool-card.done .ai-tool-status { color: #69c67d; }
+      .ai-tool-card.failed .ai-tool-status { color: #ff8080; }
+      .ai-tool-detail { margin-top: 3px; color: var(--text-dim); word-break: break-word; }
+      .ai-welcome { display: flex; flex-direction: column; gap: 10px; padding: 6px 2px; }
+      .ai-welcome-icon { width: 38px; height: 38px; border-radius: 11px; background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; justify-content: center; }
+      .ai-welcome-icon svg { width: 20px; height: 20px; fill: currentColor; }
+      .ai-welcome-title { font-size: 13.5px; font-weight: 600; }
+      .ai-welcome-desc { font-size: 12px; color: var(--text-dim); line-height: 1.7; }
+      .ai-welcome-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+      .ai-quick-btn {
+        padding: 5px 9px; border-radius: 6px; background: var(--panel-2);
+        border: 1px solid var(--border); color: var(--text); font-size: 11.5px;
+      }
+      .ai-quick-btn:hover:not(:disabled) { background: var(--panel-3); border-color: var(--border-strong); }
+      .ai-inputbar { flex-shrink: 0; display: flex; align-items: flex-end; gap: 7px; padding: 9px 10px; border-top: 1px solid var(--border); }
+      .ai-inputbar textarea {
+        flex: 1; min-width: 0; min-height: 36px; max-height: 112px; resize: none;
+        padding: 8px 9px; border-radius: 7px; background: var(--field);
+        border: 1px solid var(--border-strong); color: var(--text);
+        font-size: 12.5px; line-height: 1.5; outline: none;
+      }
+      .ai-inputbar textarea:focus { border-color: var(--accent); }
+      .ai-send {
+        width: 34px; height: 34px; flex-shrink: 0; border-radius: 8px;
+        background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center;
+      }
+      .ai-send:hover:not(:disabled) { background: var(--accent-2); }
+      .ai-send svg { width: 16px; height: 16px; fill: currentColor; }
+      .ai-send svg.hidden { display: none; }
+      .ai-send.streaming { background: var(--panel-3); color: var(--text); }
+
       #toast {
         position: fixed; z-index: 400; left: 50%; bottom: 42px;
         transform: translateX(-50%) translateY(16px);
@@ -500,6 +626,10 @@
     <!-- 菜单栏 -->
     <div class="menubar" id="menubar">
       <div class="brand"><b>图片编辑器</b><span id="doc-title">未命名</span></div>
+      <button class="menubar-btn" id="btn-ai" title="打开 AI 助手（使用设置中的模型与 API Key）">
+        <svg viewBox="0 0 24 24" style="fill: currentColor; stroke: none"><path d="M12 2a1 1 0 0 1 .95.68l1.7 4.67 4.67 1.7a1 1 0 0 1 0 1.9l-4.67 1.7-1.7 4.67a1 1 0 0 1-1.9 0l-1.7-4.67-4.67-1.7a1 1 0 0 1 0-1.9l4.67-1.7 1.7-4.67A1 1 0 0 1 12 2zm7 12a.9.9 0 0 1 .86.61l.85 2.34 2.34.85a.9.9 0 0 1 0 1.71l-2.34.85-.85 2.34a.9.9 0 0 1-1.71 0l-.85-2.34-2.34-.85a.9.9 0 0 1 0-1.71l2.34-.85.85-2.34A.9.9 0 0 1 19 14z"/></svg>
+        <span>AI 助手</span>
+      </button>
       <button class="menubar-btn" id="btn-export-scratch" hidden title="把当前图片导出到已打开的 Scratch 项目的角色造型里">
         <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
         <span>导出到 Scratch 项目</span>
@@ -551,6 +681,34 @@
         <button class="panel-toggle-edge" id="panel-toggle" title="折叠 / 展开面板">
           <svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg>
         </button>
+
+        <!-- AI 助手抽屉 -->
+        <div class="ai-drawer" id="ai-drawer">
+          <div class="ai-head">
+            <span class="ai-head-title">
+              <svg viewBox="0 0 24 24"><path d="M12 2a1 1 0 0 1 .95.68l1.7 4.67 4.67 1.7a1 1 0 0 1 0 1.9l-4.67 1.7-1.7 4.67a1 1 0 0 1-1.9 0l-1.7-4.67-4.67-1.7a1 1 0 0 1 0-1.9l4.67-1.7 1.7-4.67A1 1 0 0 1 12 2z"/></svg>
+              <span>AI 助手</span>
+            </span>
+            <button class="ai-chip" id="ai-model-chip" title="在设置中配置 AI 模型与 API Key">未配置模型</button>
+            <button class="ai-icon-btn" id="ai-settings-btn" title="打开 AI 模型设置">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9c.14.6.7 1.02 1.56 1.02H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg>
+            </button>
+            <button class="ai-icon-btn" id="ai-clear-btn" title="清空对话">
+              <svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/></svg>
+            </button>
+            <button class="ai-icon-btn" id="ai-close-btn" title="关闭 AI 助手">
+              <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+          </div>
+          <div class="ai-messages" id="ai-messages"></div>
+          <div class="ai-inputbar">
+            <textarea id="ai-input" rows="1" spellcheck="false" placeholder="描述你想怎么修改图片…"></textarea>
+            <button class="ai-send" id="ai-send" title="发送">
+              <svg id="ai-send-icon" viewBox="0 0 24 24"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>
+              <svg id="ai-stop-icon" class="hidden" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+            </button>
+          </div>
+        </div>
       </div>
 
       <!-- 右侧面板 -->
@@ -855,6 +1013,8 @@
       var pendingTextLayerId = null;
       var lastPointer = { x: 0, y: 0, inside: false };
       var antsPhase = 0;
+      var snapGuides = null;          // 智能参考线：[{axis:'x'|'y', pos:number}]
+      var SNAP_DIST = 6;              // 吸附距离（屏幕像素）
 
       // 工具选项状态（跨工具共享，仿 PS 记忆上次设置）
       var opt = {
@@ -1321,6 +1481,7 @@
         if (sel) drawSelectionTint();
         var moveSel = activeLayer();
         if (tool === 'move' && moveSel && moveSel.type !== 'adjustment' && !xform) drawLayerBounds(moveSel, px, '#4a9eff');
+        if (snapGuides) drawSnapGuides(px);
         if (xform) drawTransformBox(px);
         if (tool === 'crop' && cropRect) drawCrop(px);
         layoutAnts();
@@ -1334,6 +1495,88 @@
         for (var x = 0; x <= doc.width; x += st) { octx.beginPath(); octx.moveTo(x, 0); octx.lineTo(x, doc.height); octx.stroke(); }
         for (var y = 0; y <= doc.height; y += st) { octx.beginPath(); octx.moveTo(0, y); octx.lineTo(doc.width, y); octx.stroke(); }
         octx.restore();
+      }
+      /** 智能参考线：深色描边 + 洋红线芯，任何背景上都看得清 */
+      function drawSnapGuides (px) {
+        octx.save();
+        octx.setLineDash([]);
+        for (var i = 0; i < snapGuides.length; i++) {
+          var g = snapGuides[i];
+          octx.strokeStyle = 'rgba(0,0,0,0.55)';
+          octx.lineWidth = 2.4 * px;
+          octx.beginPath();
+          if (g.axis === 'x') { octx.moveTo(g.pos, 0); octx.lineTo(g.pos, doc.height); }
+          else { octx.moveTo(0, g.pos); octx.lineTo(doc.width, g.pos); }
+          octx.stroke();
+          octx.strokeStyle = '#ff3d8b';
+          octx.lineWidth = px;
+          octx.beginPath();
+          if (g.axis === 'x') { octx.moveTo(g.pos, 0); octx.lineTo(g.pos, doc.height); }
+          else { octx.moveTo(0, g.pos); octx.lineTo(doc.width, g.pos); }
+          octx.stroke();
+        }
+        octx.restore();
+      }
+      /**
+       * 计算一个框与画布/其他图层边缘、中心线的吸附偏移。
+       * @param {{x:number,y:number,w:number,h:number}} box 候选包围盒（文档坐标）
+       * @param {object} moving 正在移动的图层（不参与目标比较）
+       * @returns {{x:number, y:number}}
+       */
+      function computeSnapBox (box, moving) {
+        var anchorsX = [box.x, box.x + box.w / 2, box.x + box.w];
+        var anchorsY = [box.y, box.y + box.h / 2, box.y + box.h];
+        var targetsX = [0, doc.width / 2, doc.width];
+        var targetsY = [0, doc.height / 2, doc.height];
+        doc.layers.forEach(function (l) {
+          if (l === moving || !l.visible || !l.box) return;
+          var lb = l.box;
+          targetsX.push(lb.x, lb.x + lb.w / 2, lb.x + lb.w);
+          targetsY.push(lb.y, lb.y + lb.h / 2, lb.y + lb.h);
+        });
+        var threshold = SNAP_DIST / view.zoom;
+        var bestX = null, bestY = null;
+        anchorsX.forEach(function (ax) {
+          targetsX.forEach(function (tx) {
+            var d = tx - ax;
+            if (Math.abs(d) <= threshold && (!bestX || Math.abs(d) < Math.abs(bestX.offset))) bestX = { offset: d, pos: tx };
+          });
+        });
+        anchorsY.forEach(function (ay) {
+          targetsY.forEach(function (ty) {
+            var d = ty - ay;
+            if (Math.abs(d) <= threshold && (!bestY || Math.abs(d) < Math.abs(bestY.offset))) bestY = { offset: d, pos: ty };
+          });
+        });
+        var guides = [];
+        if (bestX) guides.push({ axis: 'x', pos: bestX.pos });
+        if (bestY) guides.push({ axis: 'y', pos: bestY.pos });
+        snapGuides = guides.length ? guides : null;
+        return { x: box.x + (bestX ? bestX.offset : 0), y: box.y + (bestY ? bestY.offset : 0) };
+      }
+      function computeSnap (moving, x, y) {
+        return computeSnapBox({ x: x, y: y, w: moving.box.w, h: moving.box.h }, moving);
+      }
+      /** 栅格图层内容（非透明像素）的包围盒；大图按步长采样，避免拖动开始时卡顿 */
+      function rasterContentBounds (layerCanvas) {
+        var w = layerCanvas.width, h = layerCanvas.height;
+        var data;
+        try { data = layerCanvas.getContext('2d').getImageData(0, 0, w, h).data; } catch (e) { return null; }
+        var step = Math.max(1, Math.round(Math.sqrt(w * h / 2000000)));
+        var minX = w, minY = h, maxX = -1, maxY = -1;
+        for (var y = 0; y < h; y += step) {
+          var row = y * w * 4;
+          for (var x = 0; x < w; x += step) {
+            if (data[row + x * 4 + 3] > 2) {
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+        if (maxX < minX || maxY < minY) return null;
+        return { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1 };
       }
       /** 蒙版类选区（魔棒/反选/羽化）用半透明着色表示；矩形与套索用蚂蚁线 */
       function drawSelectionTint () {
@@ -1566,6 +1809,7 @@
             case 'xform': break;
           }
         }
+        snapGuides = null;
         render();
       }
       function startPan (e) {
@@ -1587,7 +1831,8 @@
         session = {
           kind: 'move', id: layer.id, start: p, moved: false,
           origin: layer.type === 'raster' ? { x: 0, y: 0 } : { x: layer.box.x, y: layer.box.y },
-          startCanvas: layer.type === 'raster' ? cloneCanvas(layer.canvas) : null
+          startCanvas: layer.type === 'raster' ? cloneCanvas(layer.canvas) : null,
+          contentBox: layer.type === 'raster' ? rasterContentBounds(layer.canvas) : null
         };
       }
       function moveLayerTo (p, e) {
@@ -1597,13 +1842,31 @@
         if (Math.abs(dx) + Math.abs(dy) > 1) session.moved = true;
         if (!session.moved) return;
         if (layer.type === 'raster') {
+          var moveDx = dx, moveDy = dy;
+          // 栅格内容按非透明像素的包围盒吸附，整层平移时也能对齐画布中心
+          if (!e.altKey && session.contentBox) {
+            var cb = session.contentBox;
+            var rasterSnap = computeSnapBox({ x: cb.x + dx, y: cb.y + dy, w: cb.w, h: cb.h }, layer);
+            moveDx = rasterSnap.x - cb.x;
+            moveDy = rasterSnap.y - cb.y;
+          } else {
+            snapGuides = null;
+          }
           var c = layer.canvas.getContext('2d');
           c.setTransform(1, 0, 0, 1, 0, 0);
           c.clearRect(0, 0, layer.canvas.width, layer.canvas.height);
-          c.drawImage(session.startCanvas, Math.round(dx), Math.round(dy));
+          c.drawImage(session.startCanvas, Math.round(moveDx), Math.round(moveDy));
         } else {
-          layer.box.x = session.origin.x + dx;
-          layer.box.y = session.origin.y + dy;
+          var nx = session.origin.x + dx, ny = session.origin.y + dy;
+          // 按住 Alt 临时关闭智能参考线
+          if (!e.altKey) {
+            var snapped = computeSnap(layer, nx, ny);
+            nx = snapped.x; ny = snapped.y;
+          } else {
+            snapGuides = null;
+          }
+          layer.box.x = nx;
+          layer.box.y = ny;
         }
         queueRender();
       }
@@ -1990,6 +2253,13 @@
         positionTextEditor(layer);
         textEditor.focus();
         textEditor.select();
+        // 再补一次聚焦：某些环境里 mousedown 的默认聚焦会晚于本函数执行
+        setTimeout(function () {
+          if (pendingTextLayerId === layer.id) {
+            textEditor.focus();
+            textEditor.select();
+          }
+        }, 0);
       }
       function positionTextEditor (layer) {
         var b = layer.box;
@@ -2265,12 +2535,47 @@
         var head = document.createElement('div');
         head.className = 'panel-head';
         head.innerHTML = '<span>' + title + '</span><span class="chev"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>';
-        head.addEventListener('click', function () { sec.classList.toggle('collapsed'); });
+        head.addEventListener('click', function () { togglePanelSection(sec); });
         var body = document.createElement('div');
         body.className = 'panel-body';
         builder(body);
         sec.appendChild(head); sec.appendChild(body);
         return sec;
+      }
+      /**
+       * 带高度过渡的面板折叠。max-height 必须量取真实内容高度，
+       * 展开完成后再清空内联值，避免面板内列表增删时高度被锁死。
+       */
+      function togglePanelSection (sec) {
+        var body = sec.querySelector('.panel-body');
+        if (!body) { sec.classList.toggle('collapsed'); return; }
+        var collapsed = sec.classList.contains('collapsed');
+        if (collapsed) {
+          // 展开：先锁定 0 高度，下一帧再过渡到内容高度。
+          // 收起态 padding 为 0，scrollHeight 不含上下内边距，需补上展开后的 padding。
+          var pad = 24;
+          var sample = panelScroll.querySelector('.panel-sec:not(.collapsed) .panel-body');
+          if (sample && sample !== body) {
+            var cs = getComputedStyle(sample);
+            pad = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+          }
+          body.style.maxHeight = '0px';
+          void body.offsetHeight;
+          sec.classList.remove('collapsed');
+          body.style.maxHeight = (body.scrollHeight + pad) + 'px';
+          var onExpandEnd = function (ev) {
+            if (ev.target !== body || ev.propertyName !== 'max-height') return;
+            body.style.maxHeight = '';
+            body.removeEventListener('transitionend', onExpandEnd);
+          };
+          body.addEventListener('transitionend', onExpandEnd);
+        } else {
+          // 收起：先从当前高度过渡到 0，动画结束后让折叠类接管
+          body.style.maxHeight = body.scrollHeight + 'px';
+          void body.offsetHeight;
+          body.style.maxHeight = '';
+          sec.classList.add('collapsed');
+        }
       }
 
       // —— 颜色面板 ——
@@ -3845,6 +4150,1379 @@
         });
       }
 
+      // ---------- 18c. AI 助手 ----------
+      // 模型与 API Key 来自「设置 → AI 模型」（与 AI 助手 / SOLO / 扩展编辑器共用）。
+      // 工具调用采用文本协议而不是原生 function calling：三家 API 格式
+      // （OpenAI / Anthropic / Ollama）都能用，不依赖模型是否声明 tools 能力。
+      var AI_PROVIDERS = {
+        openai: { endpoint: 'https://api.openai.com/v1/chat/completions', defaultModel: 'gpt-5.4' },
+        deepseek: { endpoint: 'https://api.deepseek.com/chat/completions', defaultModel: 'deepseek-v4-pro' },
+        glm: { endpoint: 'https://open.bigmodel.cn/api/paas/v4/chat/completions', defaultModel: 'glm-5.4' },
+        kimi: { endpoint: 'https://api.moonshot.cn/v1/chat/completions', defaultModel: 'kimi-k3.1-pro' },
+        gemini: { endpoint: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', defaultModel: 'gemini-4-argon' },
+        huaweipangu: { endpoint: 'https://api.huaweicloud.com/api/v2/chat/completions', defaultModel: 'pangu-2.0-pro' },
+        qwen: { endpoint: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', defaultModel: 'qwen3.8-max' },
+        anthropic: { endpoint: 'https://api.anthropic.com/v1/messages', apiFormat: 'anthropic', defaultModel: 'claude-sonnet-5' },
+        ollama: { endpoint: 'http://localhost:11434/api/chat', apiFormat: 'ollama', defaultModel: 'llama3.3' },
+        custom: { isCustom: true }
+      };
+      var AI_TOOL_LABELS = {
+        create_document: IS_ZH ? '新建文档' : 'New document',
+        get_document_info: IS_ZH ? '读取文档信息' : 'Read document',
+        select_layer: IS_ZH ? '选中图层' : 'Select layer',
+        add_layer: IS_ZH ? '新建图层' : 'Add layer',
+        delete_layer: IS_ZH ? '删除图层' : 'Delete layer',
+        duplicate_layer: IS_ZH ? '复制图层' : 'Duplicate layer',
+        set_layer: IS_ZH ? '修改图层属性' : 'Update layer',
+        reorder_layer: IS_ZH ? '调整图层顺序' : 'Reorder layer',
+        move_layer: IS_ZH ? '移动图层' : 'Move layer',
+        adjust_layer: IS_ZH ? '调整颜色/滤镜' : 'Adjust layer',
+        add_shape: IS_ZH ? '添加形状' : 'Add shape',
+        add_text: IS_ZH ? '添加文字' : 'Add text',
+        draw_brush: IS_ZH ? '绘制笔迹' : 'Draw stroke',
+        erase_area: IS_ZH ? '擦除区域' : 'Erase area',
+        fill_area: IS_ZH ? '填充区域' : 'Fill area',
+        crop_canvas: IS_ZH ? '裁剪画布' : 'Crop canvas',
+        undo: IS_ZH ? '撤销' : 'Undo',
+        redo: IS_ZH ? '重做' : 'Redo',
+        flatten_image: IS_ZH ? '拼合图像' : 'Flatten image'
+      };
+      var ai = {
+        configs: [], activeId: null, cfg: null,
+        history: [], busy: false, abort: null,
+        proxyBroken: false, tokenPromise: null, token: null
+      };
+      var aiEls = {};
+
+      function aiActiveConfig () {
+        if (!ai.configs.length) return null;
+        for (var i = 0; i < ai.configs.length; i++) if (ai.configs[i].id === ai.activeId) return ai.configs[i];
+        return ai.configs[0];
+      }
+      function aiRefreshConfigs (payload) {
+        if (payload && Array.isArray(payload.configs)) {
+          ai.configs = payload.configs;
+          ai.activeId = payload.activeId || (payload.configs[0] && payload.configs[0].id) || null;
+        }
+        ai.cfg = aiActiveConfig();
+        aiUpdateChip();
+      }
+      function aiUpdateChip () {
+        if (!aiEls.chip) return;
+        var cfg = ai.cfg;
+        if (!cfg) {
+          aiEls.chip.textContent = IS_ZH ? '未配置模型' : 'No model';
+          aiEls.chip.title = IS_ZH ? '在设置中配置 AI 模型与 API Key' : 'Configure a model and API key in Settings';
+          return;
+        }
+        var provider = AI_PROVIDERS[cfg.provider] || {};
+        var model = provider.isCustom
+          ? (cfg.customModelId || cfg.model)
+          : (cfg.model || provider.defaultModel || '');
+        aiEls.chip.textContent = cfg.name || model || cfg.provider || 'Model';
+        aiEls.chip.title = (cfg.provider || '') + (model ? ' · ' + model : '');
+      }
+      function aiOpenSettings () {
+        if (typeof IPC.openDesktopSettings === 'function') {
+          Promise.resolve(IPC.openDesktopSettings('ai')).catch(function () {});
+        } else {
+          toast(IS_ZH ? '请在「设置 → AI 模型」中配置模型与 API Key' : 'Configure the model and API key in Settings → AI Models');
+        }
+      }
+      function aiResolveTarget () {
+        var cfg = ai.cfg;
+        if (!cfg) return null;
+        var provider = AI_PROVIDERS[cfg.provider] || {};
+        var apiFormat = provider.apiFormat === 'anthropic' || provider.apiFormat === 'ollama'
+          ? provider.apiFormat
+          : (cfg.apiFormat === 'anthropic' || cfg.apiFormat === 'ollama' ? cfg.apiFormat : 'openai');
+        var rawEndpoint = cfg.customEndpoint || provider.endpoint || '';
+        return {
+          endpoint: aiNormalizeEndpoint(rawEndpoint, apiFormat),
+          apiFormat: apiFormat,
+          apiKey: cfg.apiKey || '',
+          model: provider.isCustom ? (cfg.customModelId || cfg.model) : (cfg.model || provider.defaultModel || ''),
+          supportsVision: cfg.supportsVision === true
+        };
+      }
+      function aiNormalizeEndpoint (url, apiFormat) {
+        var u = String(url || '').trim();
+        if (!u) return u;
+        if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+        u = u.replace(/\/+$/, '');
+        if (apiFormat === 'anthropic') {
+          if (/\/v1\/messages$/i.test(u)) return u;
+          if (/\/v1$/i.test(u)) return u + '/messages';
+          return u + '/v1/messages';
+        }
+        if (apiFormat === 'ollama') {
+          if (/\/api\/chat$/i.test(u)) return u;
+          if (!/\/api$/i.test(u)) u += '/api';
+          return u + '/chat';
+        }
+        if (/\/(v1\/messages|api\/chat)$/i.test(u)) return u;
+        if (!/\/chat\/completions$/i.test(u)) u += '/chat/completions';
+        return u;
+      }
+      function aiBuildProxyUrl (endpoint, headers, token) {
+        var url = 'tw-ai-proxy://request/?u=' + encodeURIComponent(endpoint);
+        if (token) url += '&k=' + encodeURIComponent(token);
+        if (headers && Object.keys(headers).length) {
+          try { url += '&h=' + encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify(headers))))); } catch (e) {}
+        }
+        return url;
+      }
+      function aiGetToken (force) {
+        if (force) { ai.token = null; ai.tokenPromise = null; }
+        if (ai.token) return Promise.resolve(ai.token);
+        if (ai.tokenPromise) return ai.tokenPromise;
+        if (typeof IPC.getAiProxyToken !== 'function') return Promise.reject(new Error('no bridge'));
+        ai.tokenPromise = Promise.resolve(IPC.getAiProxyToken()).then(function (token) {
+          ai.token = token;
+          return token;
+        }, function (err) {
+          ai.tokenPromise = null;
+          throw err;
+        });
+        return ai.tokenPromise;
+      }
+      function aiFetch (endpoint, options) {
+        if (ai.proxyBroken) return fetch(endpoint, options);
+        return aiGetToken(false).then(function (token) {
+          return fetch(aiBuildProxyUrl(endpoint, options.headers, token), options).then(function (resp) {
+            if (resp.status !== 403) return resp;
+            // 令牌过期：作废后重取一次
+            return aiGetToken(true).then(function (fresh) {
+              return fetch(aiBuildProxyUrl(endpoint, options.headers, fresh), options);
+            });
+          });
+        }).catch(function (error) {
+          if (error && error.name === 'AbortError') throw error;
+          ai.proxyBroken = true;
+          return fetch(endpoint, options);
+        });
+      }
+      function aiAuthHeaders (target) {
+        var headers = { 'Content-Type': 'application/json' };
+        if (target.apiFormat === 'anthropic') {
+          if (target.apiKey) headers['x-api-key'] = target.apiKey;
+          headers['anthropic-version'] = '2023-06-01';
+          headers['anthropic-dangerous-direct-browser-access'] = 'true';
+        } else if (target.apiKey) {
+          headers['Authorization'] = 'Bearer ' + target.apiKey;
+        }
+        return headers;
+      }
+
+      // —— 工具协议提示词 ——
+      function aiSystemPrompt () {
+        var state = aiDocumentState();
+        var stateText = state ? JSON.stringify(state) : 'null';
+        if (!IS_ZH) {
+          return 'You are the AI assistant inside the NeoWarp image editor. You can edit the open image directly.\n' +
+            'Document coordinates: origin at the top-left, x right, y down, in pixels. Layers are listed bottom to top.\n\n' +
+            '## Tool call format\n' +
+            'Emit one or more blocks (never inside Markdown fences):\n' +
+            '<neowarp-image-tool>{"tool":"name","args":{...}}</neowarp-image-tool>\n' +
+            'Blocks run in order. Results come back inside <neowarp-image-tool-result>. If a call fails, adjust arguments and retry. When the task is done, summarize briefly.\n\n' +
+            '## Tools\n' +
+            '- create_document {width,height,background:"white"|"transparent"} (only when no document exists)\n' +
+            '- get_document_info {}\n' +
+            '- select_layer {layerId? or layerName?}\n' +
+            '- add_layer {name?,color?,opacity?}\n' +
+            '- delete_layer {layerId? or layerName?}\n' +
+            '- duplicate_layer {layerId? or layerName?}\n' +
+            '- set_layer {layerId?/layerName?,name?,visible?,locked?,opacity?,blend?,x?,y?,width?,height?,rotation?} (box props for shape/text; rotation in degrees)\n' +
+            '- reorder_layer {layerId?/layerName?,position:"up"|"down"|"top"|"bottom"}\n' +
+            '- move_layer {layerId?/layerName?,dx?,dy?,x?,y?} (x/y absolute top-left for shape/text)\n' +
+            '- adjust_layer {layerId?/layerName?,brightness?(0-200),contrast?(0-200),saturate?(0-300),hue?(-180..180),blur?(0-40),grayscale?(0-100),sepia?(0-100),invert?(0-100)}\n' +
+            '- add_shape {shape:"rect"|"rounded"|"ellipse"|"triangle"|"diamond"|"star"|"pentagon"|"hexagon"|"heart"|"arrow"|"line"|"ring",x,y,width,height,fill?,stroke?,strokeWidth?,radius?,rotation?}\n' +
+            '- add_text {text,x,y,size?,color?,font?,bold?,italic?,align?:"left"|"center"|"right",rotation?}\n' +
+            '- draw_brush {points:[[x,y],...],color?,size?,opacity?(0-1),mode?:"brush"|"eraser",layerId?/layerName?}\n' +
+            '- erase_area {x,y,width,height,shape?:"rect"|"ellipse",layerId?/layerName?}\n' +
+            '- fill_area {x,y,width,height,color,opacity?(0-1),shape?:"rect"|"ellipse",layerId?/layerName?}\n' +
+            '- crop_canvas {x,y,width,height}\n' +
+            '- undo {} / redo {} / flatten_image {}\n\n' +
+            'Rules: colors use #RRGGBB; delete elements by removing their layer when possible, otherwise erase the raster area; call get_document_info when unsure; never invent layer ids; do not emit tool calls when the user only asks a question.\n\n' +
+            'Current document:\n' + stateText;
+        }
+        return '你是 NeoWarp 图片编辑器的 AI 助手，可以直接编辑用户正在编辑的图片。\n' +
+          '文档坐标：左上角为原点，x 向右，y 向下，单位为像素。图层数组按从下到上排列。\n\n' +
+          '## 工具调用格式\n' +
+          '需要编辑时，输出一个或多个工具调用块（不要放进 Markdown 代码块）：\n' +
+          '<neowarp-image-tool>{"tool":"工具名","args":{...}}</neowarp-image-tool>\n' +
+          '多个块会按顺序执行。执行结果会以 <neowarp-image-tool-result> 返回。失败时请根据错误调整参数后重试；任务完成后用一两句话总结。\n\n' +
+          '## 可用工具\n' +
+          '- create_document {width,height,background:"white"|"transparent"}（仅在没有文档时可用）\n' +
+          '- get_document_info {}：读取画布尺寸、活动图层与所有图层信息\n' +
+          '- select_layer {layerId? 或 layerName?}\n' +
+          '- add_layer {name?,color?,opacity?}：新建空白栅格图层\n' +
+          '- delete_layer {layerId? 或 layerName?}\n' +
+          '- duplicate_layer {layerId? 或 layerName?}\n' +
+          '- set_layer {layerId?/layerName?,name?,visible?,locked?,opacity?,blend?,x?,y?,width?,height?,rotation?}（x/y/宽高/rotation 仅对形状、文字图层生效，rotation 单位为度）\n' +
+          '- reorder_layer {layerId?/layerName?,position:"up"|"down"|"top"|"bottom"}\n' +
+          '- move_layer {layerId?/layerName?,dx?,dy?,x?,y?}（x/y 为绝对左上角，仅形状/文字）\n' +
+          '- adjust_layer {layerId?/layerName?,brightness?(0-200),contrast?(0-200),saturate?(0-300),hue?(-180~180),blur?(0-40),grayscale?(0-100),sepia?(0-100),invert?(0-100)}\n' +
+          '- add_shape {shape:"rect"|"rounded"|"ellipse"|"triangle"|"diamond"|"star"|"pentagon"|"hexagon"|"heart"|"arrow"|"line"|"ring",x,y,width,height,fill?,stroke?,strokeWidth?,radius?,rotation?}\n' +
+          '- add_text {text,x,y,size?,color?,font?,bold?,italic?,align?:"left"|"center"|"right",rotation?}\n' +
+          '- draw_brush {points:[[x,y],...],color?,size?,opacity?(0-1),mode?:"brush"|"eraser",layerId?/layerName?}\n' +
+          '- erase_area {x,y,width,height,shape?:"rect"|"ellipse",layerId?/layerName?}\n' +
+          '- fill_area {x,y,width,height,color,opacity?(0-1),shape?:"rect"|"ellipse",layerId?/layerName?}\n' +
+          '- crop_canvas {x,y,width,height}\n' +
+          '- undo {} / redo {} / flatten_image {}\n\n' +
+          '规则：颜色使用 #RRGGBB；删除元素时优先删除对应图层，元素在栅格图里则用 erase_area 或 eraser 笔迹擦除；不确定图层时先调用 get_document_info；不要臆造不存在的图层 id；用户只是提问时不要输出工具调用。\n\n' +
+          '当前文档：\n' + stateText;
+      }
+      function aiDocumentState () {
+        if (!doc) return null;
+        return {
+          width: doc.width,
+          height: doc.height,
+          activeLayerId: activeId,
+          layers: doc.layers.map(function (l) {
+            var o = {
+              id: l.id, name: l.name, type: l.type,
+              visible: l.visible, opacity: l.opacity, blend: l.blend, locked: l.locked
+            };
+            if (l.box) {
+              o.x = Math.round(l.box.x * 100) / 100;
+              o.y = Math.round(l.box.y * 100) / 100;
+              o.width = Math.round(l.box.w * 100) / 100;
+              o.height = Math.round(l.box.h * 100) / 100;
+              o.rotation = Math.round((l.box.rot || 0) * 180 / Math.PI * 10) / 10;
+            }
+            if (l.type === 'shape') { o.shape = l.shape; o.fill = l.fill; if (l.strokeWidth) { o.stroke = l.stroke; o.strokeWidth = l.strokeWidth; } }
+            if (l.type === 'text') { o.text = String(l.text || '').slice(0, 80); o.size = l.size; o.color = l.color; }
+            if (l.adj && !adjIsNeutral(l.adj)) {
+              o.adjustments = {};
+              ADJ_DEFS.forEach(function (d) { if (l.adj[d.key] !== d.def) o.adjustments[d.key] = l.adj[d.key]; });
+            }
+            return o;
+          })
+        };
+      }
+
+      // —— 工具调用解析 ——
+      function aiStripFence (text) {
+        var v = String(text == null ? '' : text).trim();
+        var m = /^```[a-zA-Z]*\s*([\s\S]*?)```$/.exec(v);
+        return m ? m[1].trim() : v;
+      }
+      function aiParseToolCalls (text) {
+        var calls = [];
+        var re = /<neowarp-image-tool\b[^>]*>([\s\S]*?)<\/neowarp-image-tool>/gi;
+        var m;
+        while ((m = re.exec(text || '')) !== null) {
+          var raw = aiStripFence(m[1]);
+          var obj;
+          try { obj = JSON.parse(raw); } catch (e) { continue; }
+          if (!obj) continue;
+          var name = obj.tool || obj.name || obj.function;
+          var args = obj.args || obj.arguments || obj.parameters || null;
+          if (typeof name !== 'string' || !name) continue;
+          if (typeof args === 'string') {
+            try { args = JSON.parse(args); } catch (e2) { args = {}; }
+          }
+          // 兼容模型把参数平铺在顶层（没有 args 包裹）的写法
+          if (!args || typeof args !== 'object') {
+            args = {};
+            for (var key in obj) {
+              if (!Object.prototype.hasOwnProperty.call(obj, key)) continue;
+              if (key === 'tool' || key === 'name' || key === 'function' || key === 'args' || key === 'arguments' || key === 'parameters') continue;
+              args[key] = obj[key];
+            }
+          }
+          calls.push({ tool: name, args: args });
+        }
+        return calls;
+      }
+      function aiVisibleText (text) {
+        var s = String(text || '').replace(/<neowarp-image-tool\b[^>]*>[\s\S]*?<\/neowarp-image-tool>/gi, '');
+        var open = s.lastIndexOf('<neowarp-image-tool');
+        if (open !== -1) s = s.slice(0, open);
+        return s.trim();
+      }
+      function aiEscapeHtml (text) {
+        return String(text == null ? '' : text)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+      function aiFormatText (text) {
+        var t = aiEscapeHtml(text);
+        var parts = t.split(/```[^\n]*\n?/);
+        if (parts.length > 1) {
+          var out = '';
+          for (var i = 0; i < parts.length; i++) {
+            if (i % 2 === 1) out += '<pre class="ai-pre">' + parts[i].replace(/\n$/, '') + '</pre>';
+            else out += aiFormatInline(parts[i]);
+          }
+          return out;
+        }
+        return aiFormatInline(t);
+      }
+      function aiFormatInline (text) {
+        return String(text)
+          .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+          .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
+          .replace(/\n/g, '<br>');
+      }
+
+      // —— 工具实现辅助 ——
+      function aiNum (v, def) {
+        var n = Number(v);
+        return isFinite(n) ? n : def;
+      }
+      function aiTargetLayer (args, allowActive) {
+        if (!doc) throw new Error(IS_ZH ? '当前没有文档，请先调用 create_document' : 'No document. Call create_document first.');
+        if (args && args.layerId !== undefined && args.layerId !== null && args.layerId !== '') {
+          var l = findLayer(Number(args.layerId));
+          if (!l) throw new Error((IS_ZH ? '找不到图层 id=' : 'No layer with id=') + args.layerId);
+          return l;
+        }
+        if (args && args.layerName) {
+          var q = String(args.layerName).toLowerCase();
+          var exact = null, partial = null;
+          for (var i = 0; i < doc.layers.length; i++) {
+            var n = String(doc.layers[i].name).toLowerCase();
+            if (n === q) { exact = doc.layers[i]; break; }
+            if (!partial && n.indexOf(q) !== -1) partial = doc.layers[i];
+          }
+          if (exact || partial) return exact || partial;
+          throw new Error((IS_ZH ? '找不到图层：' : 'No layer named ') + args.layerName);
+        }
+        if (allowActive === false) throw new Error(IS_ZH ? '请指定图层' : 'Specify a layer');
+        var a = activeLayer();
+        if (!a) throw new Error(IS_ZH ? '没有活动图层' : 'No active layer');
+        return a;
+      }
+      function aiRasterTarget (args, autoCreate) {
+        var l;
+        if (args && (args.layerId !== undefined || args.layerName)) {
+          l = aiTargetLayer(args);
+          if (l.type !== 'raster') throw new Error(IS_ZH ? '该操作需要栅格图层：' + l.name : 'Raster layer required: ' + l.name);
+          return { layer: l, created: false };
+        }
+        l = activeLayer();
+        if (l && l.type === 'raster') return { layer: l, created: false };
+        if (!autoCreate) throw new Error(IS_ZH ? '当前图层不是栅格图层' : 'Active layer is not a raster layer');
+        var fresh = createRasterLayer(IS_ZH ? 'AI 绘制' : 'AI Paint', doc.width, doc.height);
+        var idx = layerIndex(activeId);
+        doc.layers.splice(idx < 0 ? doc.layers.length : idx + 1, 0, fresh);
+        activeId = fresh.id;
+        return { layer: fresh, created: true };
+      }
+      function aiPush (label) { pushHistory('AI · ' + label); }
+      function aiBlendValid (blend) {
+        for (var i = 0; i < BLEND_MODES.length; i++) if (BLEND_MODES[i].id === blend) return true;
+        return false;
+      }
+      function aiParseColor (color, def) {
+        return /^#[0-9a-fA-F]{6}$/.test(String(color || '')) ? String(color) : def;
+      }
+
+      // —— 工具实现 ——
+      var AI_TOOLS = {
+        create_document: function (args) {
+          if (doc) return { ok: false, error: IS_ZH ? '已有文档，请直接编辑；如需新建请使用「文件 → 新建」' : 'A document already exists' };
+          var w = clamp(Math.round(aiNum(args.width, 800)), 1, 10000);
+          var h = clamp(Math.round(aiNum(args.height, 600)), 1, 10000);
+          var bg = args.background === 'transparent' ? 'transparent' : 'white';
+          newDocument(w, h, bg);
+          return { ok: true, width: w, height: h };
+        },
+        get_document_info: function () {
+          return { ok: true, document: aiDocumentState() };
+        },
+        select_layer: function (args) {
+          var l = aiTargetLayer(args, false);
+          activeId = l.id;
+          syncAll();
+          return { ok: true, layerId: l.id, name: l.name };
+        },
+        add_layer: function (args) {
+          if (!doc) throw new Error(IS_ZH ? '当前没有文档' : 'No document');
+          var l = createRasterLayer(String(args.name || ((IS_ZH ? 'AI 图层 ' : 'AI Layer ') + layerSeq)), doc.width, doc.height);
+          if (args.color && /^#[0-9a-fA-F]{6}$/.test(String(args.color))) {
+            var c = l.canvas.getContext('2d');
+            c.globalAlpha = clamp(aiNum(args.opacity, 100), 0, 100) / 100;
+            c.fillStyle = String(args.color);
+            c.fillRect(0, 0, doc.width, doc.height);
+          }
+          var idx = layerIndex(activeId);
+          doc.layers.splice(idx < 0 ? doc.layers.length : idx + 1, 0, l);
+          activeId = l.id;
+          aiPush(IS_ZH ? '新建图层' : 'Add Layer');
+          syncAll();
+          return { ok: true, layerId: l.id, name: l.name };
+        },
+        delete_layer: function (args) {
+          var l = aiTargetLayer(args);
+          if (doc.layers.length <= 1) return { ok: false, error: IS_ZH ? '至少保留一个图层' : 'Keep at least one layer' };
+          var idx = layerIndex(l.id);
+          doc.layers.splice(idx, 1);
+          activeId = doc.layers[Math.min(idx, doc.layers.length - 1)].id;
+          aiPush(IS_ZH ? '删除图层' : 'Delete Layer');
+          syncAll();
+          return { ok: true, deleted: l.name };
+        },
+        duplicate_layer: function (args) {
+          var l = aiTargetLayer(args);
+          var copy = {};
+          for (var k in l) if (Object.prototype.hasOwnProperty.call(l, k)) copy[k] = l[k];
+          copy.id = layerSeq++;
+          copy.name = l.name + (IS_ZH ? ' 副本' : ' copy');
+          if (l.canvas) copy.canvas = cloneCanvas(l.canvas);
+          if (l.box) copy.box = { x: l.box.x, y: l.box.y, w: l.box.w, h: l.box.h, rot: l.box.rot };
+          if (l.adj) copy.adj = Object.assign({}, l.adj);
+          doc.layers.splice(layerIndex(l.id) + 1, 0, copy);
+          activeId = copy.id;
+          aiPush(IS_ZH ? '复制图层' : 'Duplicate Layer');
+          syncAll();
+          return { ok: true, layerId: copy.id, name: copy.name };
+        },
+        set_layer: function (args) {
+          var l = aiTargetLayer(args);
+          if (typeof args.name === 'string' && args.name.trim()) l.name = args.name.trim();
+          if (typeof args.visible === 'boolean') l.visible = args.visible;
+          if (typeof args.locked === 'boolean') l.locked = args.locked;
+          if (args.opacity !== undefined) l.opacity = clamp(aiNum(args.opacity, l.opacity), 0, 100);
+          if (args.blend !== undefined) {
+            if (!aiBlendValid(String(args.blend))) throw new Error(IS_ZH ? '不支持的混合模式：' + args.blend : 'Unsupported blend: ' + args.blend);
+            l.blend = String(args.blend);
+          }
+          if (l.box) {
+            if (args.x !== undefined) l.box.x = aiNum(args.x, l.box.x);
+            if (args.y !== undefined) l.box.y = aiNum(args.y, l.box.y);
+            if (args.width !== undefined) l.box.w = Math.max(1, aiNum(args.width, l.box.w));
+            if (args.height !== undefined) l.box.h = Math.max(1, aiNum(args.height, l.box.h));
+            if (args.rotation !== undefined) l.box.rot = aiNum(args.rotation, 0) * Math.PI / 180;
+          }
+          aiPush(IS_ZH ? '修改图层' : 'Update Layer');
+          syncAll();
+          return { ok: true, layerId: l.id, name: l.name };
+        },
+        reorder_layer: function (args) {
+          var l = aiTargetLayer(args);
+          var idx = layerIndex(l.id);
+          var pos = String(args.position || 'up');
+          var target = idx;
+          if (pos === 'up') target = Math.min(doc.layers.length - 1, idx + 1);
+          else if (pos === 'down') target = Math.max(0, idx - 1);
+          else if (pos === 'top') target = doc.layers.length - 1;
+          else if (pos === 'bottom') target = 0;
+          else throw new Error(IS_ZH ? 'position 需为 up/down/top/bottom' : 'position must be up/down/top/bottom');
+          if (target !== idx) {
+            doc.layers.splice(idx, 1);
+            doc.layers.splice(target, 0, l);
+            aiPush(IS_ZH ? '排列图层' : 'Reorder Layer');
+            syncAll();
+          }
+          return { ok: true, index: target };
+        },
+        move_layer: function (args) {
+          var l = aiTargetLayer(args);
+          if (l.locked) return { ok: false, error: IS_ZH ? '图层已锁定' : 'Layer is locked' };
+          var dx = aiNum(args.dx, 0), dy = aiNum(args.dy, 0);
+          if (l.type === 'raster') {
+            if (!dx && !dy) return { ok: true, moved: false };
+            var nc = makeCanvas(doc.width, doc.height);
+            nc.getContext('2d').drawImage(l.canvas, dx, dy);
+            l.canvas = nc;
+          } else {
+            if (args.x !== undefined) l.box.x = aiNum(args.x, l.box.x); else l.box.x += dx;
+            if (args.y !== undefined) l.box.y = aiNum(args.y, l.box.y); else l.box.y += dy;
+          }
+          aiPush(IS_ZH ? '移动图层' : 'Move Layer');
+          syncAll();
+          return { ok: true, layerId: l.id };
+        },
+        adjust_layer: function (args) {
+          var l = aiTargetLayer(args);
+          if (!l.adj) l.adj = defaultAdj();
+          var changed = [];
+          ADJ_DEFS.forEach(function (d) {
+            if (args[d.key] === undefined) return;
+            var v = clamp(aiNum(args[d.key], l.adj[d.key]), d.min, d.max);
+            l.adj[d.key] = v;
+            changed.push(d.key + '=' + v);
+          });
+          if (!changed.length) return { ok: false, error: IS_ZH ? '没有提供任何调整参数' : 'No adjustment values provided' };
+          aiPush(IS_ZH ? '调整图层' : 'Adjust Layer');
+          syncAll();
+          return { ok: true, layerId: l.id, changed: changed };
+        },
+        add_shape: function (args) {
+          if (!doc) throw new Error(IS_ZH ? '当前没有文档' : 'No document');
+          var shapeIds = SHAPES.map(function (s) { return s.id; });
+          var shape = String(args.shape || 'rect');
+          if (shapeIds.indexOf(shape) === -1) throw new Error((IS_ZH ? '不支持的形状：' : 'Unsupported shape: ') + shape);
+          var x = aiNum(args.x, 0), y = aiNum(args.y, 0);
+          var w = Math.max(1, aiNum(args.width, 100)), h = Math.max(1, aiNum(args.height, 100));
+          var layer = createShapeLayer(shape, { x: x, y: y, w: w, h: h });
+          if (layer.type === 'shape') {
+            layer.fill = aiParseColor(args.fill, opt.shapeFill);
+            if (args.stroke !== undefined) layer.stroke = aiParseColor(args.stroke, '#ffffff');
+            layer.strokeWidth = clamp(aiNum(args.strokeWidth, 0), 0, 100);
+            layer.radius = clamp(aiNum(args.radius, opt.shapeRadius), 0, 1000);
+            layer.box.rot = aiNum(args.rotation, 0) * Math.PI / 180;
+          }
+          doc.layers.push(layer);
+          activeId = layer.id;
+          aiPush(IS_ZH ? '添加形状' : 'Add Shape');
+          syncAll();
+          return { ok: true, layerId: layer.id, name: layer.name, shape: shape };
+        },
+        add_text: function (args) {
+          if (!doc) throw new Error(IS_ZH ? '当前没有文档' : 'No document');
+          var text = args.text === undefined || args.text === null ? '' : String(args.text);
+          if (!text.trim()) throw new Error(IS_ZH ? '文字不能为空' : 'Text is empty');
+          var layer = createTextLayer(text, { x: aiNum(args.x, 0), y: aiNum(args.y, 0), w: 240, h: 24 });
+          if (args.size !== undefined) layer.size = clamp(aiNum(args.size, layer.size), 4, 500);
+          if (args.color !== undefined) layer.color = aiParseColor(args.color, layer.color);
+          if (typeof args.font === 'string' && args.font) layer.font = args.font;
+          if (typeof args.bold === 'boolean') layer.bold = args.bold;
+          if (typeof args.italic === 'boolean') layer.italic = args.italic;
+          if (args.align === 'center' || args.align === 'right' || args.align === 'left') layer.align = args.align;
+          layer.box.rot = aiNum(args.rotation, 0) * Math.PI / 180;
+          measureTextLayer(layer);
+          doc.layers.push(layer);
+          activeId = layer.id;
+          aiPush(IS_ZH ? '添加文字' : 'Add Text');
+          syncAll();
+          return { ok: true, layerId: layer.id, name: layer.name };
+        },
+        draw_brush: function (args) {
+          var target = aiRasterTarget(args, true);
+          var layer = target.layer;
+          if (layer.locked) return { ok: false, error: IS_ZH ? '图层已锁定' : 'Layer is locked' };
+          var pts = Array.isArray(args.points) ? args.points : [];
+          var clean = [];
+          for (var i = 0; i < pts.length; i++) {
+            var pt = pts[i];
+            if (Array.isArray(pt) && isFinite(Number(pt[0])) && isFinite(Number(pt[1]))) clean.push({ x: Number(pt[0]), y: Number(pt[1]) });
+            else if (pt && isFinite(Number(pt.x)) && isFinite(Number(pt.y))) clean.push({ x: Number(pt.x), y: Number(pt.y) });
+          }
+          if (!clean.length) throw new Error(IS_ZH ? 'points 不能为空' : 'points is empty');
+          var singlePoint = clean.length === 1;
+          if (singlePoint) clean.push({ x: clean[0].x, y: clean[0].y });
+          var color = aiParseColor(args.color, '#000000');
+          var size = clamp(aiNum(args.size, 24), 1, 400);
+          var opacity = clamp(aiNum(args.opacity, 1), 0, 1);
+          var erase = String(args.mode || 'brush') === 'eraser';
+          var c = layer.canvas.getContext('2d');
+          c.save();
+          c.globalCompositeOperation = erase ? 'destination-out' : 'source-over';
+          c.globalAlpha = opacity;
+          c.strokeStyle = color;
+          c.fillStyle = color;
+          c.lineWidth = size;
+          c.lineCap = 'round';
+          c.lineJoin = 'round';
+          if (singlePoint) {
+            c.beginPath(); c.arc(clean[0].x, clean[0].y, size / 2, 0, Math.PI * 2); c.fill();
+          } else {
+            c.beginPath(); c.moveTo(clean[0].x, clean[0].y);
+            for (var j = 1; j < clean.length; j++) c.lineTo(clean[j].x, clean[j].y);
+            c.stroke();
+          }
+          c.restore();
+          aiPush(erase ? (IS_ZH ? '擦除笔迹' : 'Erase Stroke') : (IS_ZH ? '绘制笔迹' : 'Draw Stroke'));
+          syncAll();
+          return { ok: true, layerId: layer.id, points: clean.length, createdLayer: target.created };
+        },
+        erase_area: function (args) {
+          var target = aiRasterTarget(args, true);
+          var layer = target.layer;
+          if (layer.locked) return { ok: false, error: IS_ZH ? '图层已锁定' : 'Layer is locked' };
+          var x = aiNum(args.x, 0), y = aiNum(args.y, 0);
+          var w = Math.max(1, aiNum(args.width, 100)), h = Math.max(1, aiNum(args.height, 100));
+          var c = layer.canvas.getContext('2d');
+          c.save();
+          c.globalCompositeOperation = 'destination-out';
+          c.beginPath();
+          if (String(args.shape || 'rect') === 'ellipse') c.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+          else c.rect(x, y, w, h);
+          c.fill();
+          c.restore();
+          aiPush(IS_ZH ? '擦除区域' : 'Erase Area');
+          syncAll();
+          return { ok: true, layerId: layer.id, createdLayer: target.created };
+        },
+        fill_area: function (args) {
+          var target = aiRasterTarget(args, true);
+          var layer = target.layer;
+          if (layer.locked) return { ok: false, error: IS_ZH ? '图层已锁定' : 'Layer is locked' };
+          var x = aiNum(args.x, 0), y = aiNum(args.y, 0);
+          var w = Math.max(1, aiNum(args.width, 100)), h = Math.max(1, aiNum(args.height, 100));
+          var color = aiParseColor(args.color, fgColor);
+          var c = layer.canvas.getContext('2d');
+          c.save();
+          c.globalAlpha = clamp(aiNum(args.opacity, 1), 0, 1);
+          c.fillStyle = color;
+          c.beginPath();
+          if (String(args.shape || 'rect') === 'ellipse') c.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+          else c.rect(x, y, w, h);
+          c.fill();
+          c.restore();
+          aiPush(IS_ZH ? '填充区域' : 'Fill Area');
+          syncAll();
+          return { ok: true, layerId: layer.id, createdLayer: target.created };
+        },
+        crop_canvas: function (args) {
+          if (!doc) throw new Error(IS_ZH ? '当前没有文档' : 'No document');
+          var r = {
+            x: clamp(Math.round(aiNum(args.x, 0)), 0, doc.width - 1),
+            y: clamp(Math.round(aiNum(args.y, 0)), 0, doc.height - 1),
+            w: Math.round(aiNum(args.width, doc.width)),
+            h: Math.round(aiNum(args.height, doc.height))
+          };
+          r.w = clamp(r.w, 1, doc.width - r.x);
+          r.h = clamp(r.h, 1, doc.height - r.y);
+          doc.layers.forEach(function (layer) {
+            if (layer.type === 'raster') {
+              var nc = makeCanvas(r.w, r.h);
+              nc.getContext('2d').drawImage(layer.canvas, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
+              layer.canvas = nc;
+            } else if (layer.type === 'shape' || layer.type === 'text') {
+              layer.box.x -= r.x; layer.box.y -= r.y;
+            }
+          });
+          doc.width = r.w; doc.height = r.h;
+          sel = null; xform = null;
+          aiPush(IS_ZH ? '裁剪画布' : 'Crop Canvas');
+          fitZoom(); syncAll();
+          return { ok: true, width: doc.width, height: doc.height };
+        },
+        undo: function () {
+          if (histIndex <= 0) return { ok: false, error: L.noUndo };
+          undo();
+          return { ok: true, current: editHistory[histIndex] ? editHistory[histIndex].name : '' };
+        },
+        redo: function () {
+          if (histIndex >= editHistory.length - 1) return { ok: false, error: L.noRedo };
+          redo();
+          return { ok: true, current: editHistory[histIndex] ? editHistory[histIndex].name : '' };
+        },
+        flatten_image: function () {
+          if (!doc) throw new Error(IS_ZH ? '当前没有文档' : 'No document');
+          flattenImage();
+          return { ok: true };
+        }
+      };
+      function aiExecuteTool (call) {
+        return new Promise(function (resolve) {
+          var fn = AI_TOOLS[call.tool];
+          if (!fn) {
+            resolve({ ok: false, error: (IS_ZH ? '未知工具：' : 'Unknown tool: ') + call.tool });
+            return;
+          }
+          try {
+            var result = fn(call.args || {});
+            resolve(result && typeof result === 'object' ? result : { ok: true, result: result });
+          } catch (err) {
+            resolve({ ok: false, error: (err && err.message) || String(err) });
+          }
+        });
+      }
+
+      // —— 请求组装与流式解析 ——
+      function aiCanvasSnapshotUrl () {
+        if (!doc) return null;
+        try {
+          var out = composite();
+          var scale = Math.min(1, 768 / Math.max(out.width, out.height));
+          var shot = makeCanvas(out.width * scale, out.height * scale);
+          var c = shot.getContext('2d');
+          // JPEG 无透明通道，先铺白底避免透明区域变黑
+          c.fillStyle = '#ffffff';
+          c.fillRect(0, 0, shot.width, shot.height);
+          c.drawImage(out, 0, 0, shot.width, shot.height);
+          return shot.toDataURL('image/jpeg', 0.82);
+        } catch (error) {
+          return null;
+        }
+      }
+      function aiOpenAiMessages (target) {
+        var msgs = [{ role: 'system', content: aiSystemPrompt() }];
+        ai.history.forEach(function (m) {
+          if (!m || !m.content) return;
+          msgs.push({ role: m.role, content: m.content });
+        });
+        // 配置里声明了视觉能力时，把当前画布缩略图附在最后一条用户消息上
+        if (target && target.supportsVision) {
+          var url = aiCanvasSnapshotUrl();
+          if (url) {
+            for (var i = msgs.length - 1; i >= 0; i--) {
+              if (msgs[i].role !== 'user' || typeof msgs[i].content !== 'string') continue;
+              msgs[i] = {
+                role: 'user',
+                content: [
+                  { type: 'text', text: msgs[i].content },
+                  { type: 'image_url', image_url: { url: url } }
+                ]
+              };
+              break;
+            }
+          }
+        }
+        return msgs;
+      }
+      function aiAnthropicPayload (messages) {
+        var system = '';
+        var out = [];
+        (messages || []).forEach(function (m) {
+          if (!m || !m.role) return;
+          if (m.role === 'system') { system += (system ? '\n\n' : '') + String(m.content || ''); return; }
+          var role = m.role === 'assistant' ? 'assistant' : 'user';
+          var blocks = [];
+          if (typeof m.content === 'string') {
+            if (m.content) blocks.push({ type: 'text', text: m.content });
+          } else if (Array.isArray(m.content)) {
+            m.content.forEach(function (part) {
+              if (!part) return;
+              if (part.type === 'text' && part.text) blocks.push({ type: 'text', text: part.text });
+              else if (part.type === 'image_url' && part.image_url && part.image_url.url) {
+                var dm = /^data:([^;,]+);base64,(.*)$/i.exec(part.image_url.url || '');
+                if (dm) blocks.push({ type: 'image', source: { type: 'base64', media_type: dm[1], data: dm[2] } });
+              }
+            });
+          }
+          if (!blocks.length) blocks.push({ type: 'text', text: '(empty)' });
+          var last = out[out.length - 1];
+          if (last && last.role === role) last.content = last.content.concat(blocks);
+          else out.push({ role: role, content: blocks });
+        });
+        if (out.length && out[0].role !== 'user') out.unshift({ role: 'user', content: [{ type: 'text', text: 'Continue.' }] });
+        return { system: system, messages: out };
+      }
+      function aiOllamaMessages (messages) {
+        var out = [];
+        (messages || []).forEach(function (m) {
+          if (!m || !m.role) return;
+          var text = m.content;
+          var images = [];
+          if (Array.isArray(text)) {
+            var texts = [];
+            text.forEach(function (part) {
+              if (!part) return;
+              if (part.type === 'text') texts.push(part.text || '');
+              else if (part.type === 'image_url' && part.image_url && part.image_url.url) {
+                var dm = /^data:([^;,]+);base64,(.*)$/i.exec(part.image_url.url || '');
+                if (dm) images.push(dm[2]);
+              }
+            });
+            text = texts.join('\n');
+          }
+          var msg = { role: m.role, content: typeof text === 'string' ? text : String(text == null ? '' : text) };
+          if (images.length) msg.images = images;
+          out.push(msg);
+        });
+        return out;
+      }
+      function aiRequestBody (target, messages) {
+        if (target.apiFormat === 'anthropic') {
+          var payload = aiAnthropicPayload(messages);
+          var body = { model: target.model, max_tokens: 4096, stream: true, messages: payload.messages };
+          if (payload.system) body.system = payload.system;
+          return body;
+        }
+        if (target.apiFormat === 'ollama') {
+          return { model: target.model, messages: aiOllamaMessages(messages), stream: true, options: { num_predict: 4096 } };
+        }
+        return { model: target.model, messages: messages, stream: true, max_tokens: 4096 };
+      }
+      // 部分推理模型把思考内容包在 <think>…</think> 里混在正文流中，
+      // 这里按增量拆分，标签可能跨分片，保留可能是半个标签的尾巴。
+      function aiCreateThinkParser (onText, onReasoning) {
+        var OPEN_TAGS = ['<think>', '<thinking>'];
+        var CLOSE_TAGS = ['</think>', '</thinking>'];
+        var buffer = '';
+        var inThink = false;
+        function findTag (text, tags) {
+          var lower = text.toLowerCase();
+          var found = null;
+          tags.forEach(function (tag) {
+            var index = lower.indexOf(tag);
+            if (index !== -1 && (!found || index < found.index)) found = { index: index, tag: tag };
+          });
+          return found;
+        }
+        function partialTagLength (text, tags) {
+          var lower = text.toLowerCase();
+          var longest = 0;
+          tags.forEach(function (tag) {
+            for (var n = Math.min(lower.length, tag.length - 1); n > longest; n--) {
+              if (lower.slice(-n) === tag.slice(0, n)) longest = n;
+            }
+          });
+          return longest;
+        }
+        return {
+          push: function (delta) {
+            if (!delta) return;
+            buffer += delta;
+            while (buffer) {
+              if (!inThink) {
+                var open = findTag(buffer, OPEN_TAGS);
+                if (!open) {
+                  var keepOpen = partialTagLength(buffer, OPEN_TAGS);
+                  var textEnd = buffer.length - keepOpen;
+                  if (textEnd > 0) { onText(buffer.slice(0, textEnd)); buffer = buffer.slice(textEnd); }
+                  break;
+                }
+                if (open.index > 0) { onText(buffer.slice(0, open.index)); buffer = buffer.slice(open.index); continue; }
+                inThink = true;
+                buffer = buffer.slice(open.tag.length);
+              } else {
+                var close = findTag(buffer, CLOSE_TAGS);
+                if (!close) {
+                  var keepClose = partialTagLength(buffer, CLOSE_TAGS);
+                  var thinkEnd = buffer.length - keepClose;
+                  if (thinkEnd > 0) { onReasoning(buffer.slice(0, thinkEnd)); buffer = buffer.slice(thinkEnd); }
+                  break;
+                }
+                if (close.index > 0) onReasoning(buffer.slice(0, close.index));
+                buffer = buffer.slice(close.index + close.tag.length);
+                inThink = false;
+              }
+            }
+          },
+          flush: function () {
+            if (!buffer) return;
+            if (inThink) onReasoning(buffer); else onText(buffer);
+            buffer = '';
+            inThink = false;
+          }
+        };
+      }
+      function aiReadStream (reader, apiFormat, onDelta, onReasoning) {
+        var decoder = new TextDecoder();
+        var buffer = '';
+        function pump () {
+          return reader.read().then(function (res) {
+            if (res.done) return;
+            buffer += decoder.decode(res.value, { stream: true });
+            var lines = buffer.split('\n');
+            buffer = lines.pop();
+            for (var i = 0; i < lines.length; i++) {
+              var line = lines[i].trim();
+              if (!line) continue;
+              if (apiFormat === 'ollama') {
+                var chunk;
+                try { chunk = JSON.parse(line); } catch (e) { continue; }
+                if (chunk.error) throw new Error(String(chunk.error));
+                if (chunk.message) {
+                  if (chunk.message.thinking) onReasoning(chunk.message.thinking);
+                  if (chunk.message.reasoning) onReasoning(chunk.message.reasoning);
+                  if (chunk.message.content) onDelta(chunk.message.content);
+                }
+                if (chunk.done) return;
+                continue;
+              }
+              if (line.indexOf('data:') !== 0) continue;
+              var data = line.slice(5).trim();
+              if (!data || data === '[DONE]') continue;
+              var json;
+              try { json = JSON.parse(data); } catch (e2) { continue; }
+              if (apiFormat === 'anthropic') {
+                if (json.type === 'error') throw new Error((json.error && (json.error.message || json.error.type)) || 'Anthropic API error');
+                if (json.type === 'content_block_start' && json.content_block) {
+                  if (json.content_block.type === 'thinking' && json.content_block.thinking) onReasoning(json.content_block.thinking);
+                  else if (json.content_block.type === 'text' && json.content_block.text) onDelta(json.content_block.text);
+                } else if (json.type === 'content_block_delta' && json.delta) {
+                  if (json.delta.type === 'thinking_delta' && json.delta.thinking) onReasoning(json.delta.thinking);
+                  else if (json.delta.type === 'text_delta' && json.delta.text) onDelta(json.delta.text);
+                }
+                continue;
+              }
+              var delta = json.choices && json.choices[0] && json.choices[0].delta;
+              if (delta) {
+                var reasoning = delta.reasoning_content || delta.reasoning || delta.reasoning_text;
+                if (reasoning) onReasoning(reasoning);
+                if (delta.content) onDelta(delta.content);
+              }
+            }
+            return pump();
+          });
+        }
+        return pump();
+      }
+      function aiConsumeNonStreamJson (json, apiFormat) {
+        var out = { text: '', reasoning: '' };
+        if (!json) return out;
+        if (apiFormat === 'anthropic') {
+          (json.content || []).forEach(function (b) {
+            if (!b) return;
+            if (b.type === 'text') out.text += b.text || '';
+            else if (b.type === 'thinking') out.reasoning += b.thinking || '';
+          });
+          return out;
+        }
+        if (apiFormat === 'ollama') {
+          if (json.message) {
+            out.text = json.message.content || '';
+            out.reasoning = json.message.thinking || json.message.reasoning || '';
+          }
+          return out;
+        }
+        var choice = json.choices && json.choices[0];
+        if (choice && choice.message) {
+          out.text = choice.message.content || '';
+          out.reasoning = choice.message.reasoning_content || choice.message.reasoning || '';
+        }
+        if (json.error) throw new Error(json.error.message || String(json.error));
+        return out;
+      }
+      function aiStreamRound (target, messages, roundUI) {
+        return new Promise(function (resolve, reject) {
+          var controller = new AbortController();
+          ai.abort = controller;
+          var full = '';
+          var reasoning = '';
+          var raf = 0;
+          var pendingRender = false;
+          function render () {
+            if (raf) return;
+            raf = requestAnimationFrame(function () {
+              raf = 0;
+              pendingRender = false;
+              if (reasoning) roundUI.setReasoning(reasoning);
+              roundUI.setText(full);
+            });
+          }
+          function addText (delta) { full += delta; pendingRender = true; render(); }
+          function addReasoning (delta) { reasoning += delta; pendingRender = true; render(); }
+          var thinkParser = aiCreateThinkParser(addText, addReasoning);
+          function fail (error) {
+            if (raf) { cancelAnimationFrame(raf); raf = 0; }
+            if (error && typeof error === 'object') error.partial = { text: full, reasoning: reasoning };
+            reject(error);
+          }
+          aiFetch(target.endpoint, {
+            method: 'POST',
+            headers: aiAuthHeaders(target),
+            body: JSON.stringify(aiRequestBody(target, messages)),
+            signal: controller.signal
+          }).then(function (resp) {
+            if (!resp.ok) {
+              return resp.text().then(function (body) {
+                throw new Error('HTTP ' + resp.status + (body ? ' - ' + body.slice(0, 300) : ''));
+              });
+            }
+            var ct = String((resp.headers && resp.headers.get('content-type')) || '');
+            if (/text\/html/i.test(ct)) {
+              throw new Error(IS_ZH ? '端点返回了网页而非对话接口，请检查接口地址是否带 /v1' : 'Endpoint returned HTML instead of a chat API; check the endpoint URL');
+            }
+            if (/^application\/json/i.test(ct)) {
+              return resp.json().then(function (json) {
+                var parsed = aiConsumeNonStreamJson(json, target.apiFormat);
+                full = parsed.text;
+                reasoning = parsed.reasoning;
+                if (reasoning) roundUI.setReasoning(reasoning);
+                roundUI.setText(full);
+              });
+            }
+            if (!resp.body || !resp.body.getReader) {
+              return resp.text().then(function (text) {
+                full = text;
+                roundUI.setText(full);
+              });
+            }
+            return aiReadStream(resp.body.getReader(), target.apiFormat, thinkParser.push, addReasoning);
+          }).then(function () {
+            thinkParser.flush();
+            if (raf) { cancelAnimationFrame(raf); raf = 0; }
+            // 收尾时同步渲染一次：流式分片可能在同一帧内全部到达，
+            // 只靠 rAF 会把最后一次更新取消掉
+            if (reasoning) roundUI.setReasoning(reasoning);
+            roundUI.setText(full);
+            resolve({ text: full, reasoning: reasoning });
+          }).catch(fail);
+        });
+      }
+
+      // —— 聊天界面 ——
+      function aiScrollBottom () {
+        if (!aiEls.messages) return;
+        aiEls.messages.scrollTop = aiEls.messages.scrollHeight;
+      }
+      function aiAddUserBubble (text) {
+        var el = document.createElement('div');
+        el.className = 'ai-msg user';
+        el.textContent = text;
+        aiEls.messages.appendChild(el);
+        aiScrollBottom();
+        return el;
+      }
+      /** 一轮用户请求的容器：任务执行过程（可折叠） + 最终总结 */
+      function aiCreateTurn () {
+        var el = document.createElement('div');
+        el.className = 'ai-turn';
+        var processEl = document.createElement('div');
+        processEl.className = 'ai-turn-process';
+        var toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'ai-process-toggle';
+        toggle.hidden = true;
+        toggle.innerHTML = '<span class="chev">▸</span><span class="label"></span>';
+        var wrap = document.createElement('div');
+        wrap.className = 'ai-process-wrap';
+        var processBody = document.createElement('div');
+        processBody.className = 'ai-process-body';
+        wrap.appendChild(processBody);
+        processEl.appendChild(toggle);
+        processEl.appendChild(wrap);
+        var finalEl = document.createElement('div');
+        finalEl.className = 'ai-turn-final';
+        el.appendChild(processEl);
+        el.appendChild(finalEl);
+        aiEls.messages.appendChild(el);
+        var turn = {
+          el: el, processEl: processEl, processBody: processBody, finalEl: finalEl,
+          toggle: toggle, toggleLabel: toggle.querySelector('.label'),
+          collapsed: false, hasTools: false, steps: 0
+        };
+        toggle.addEventListener('click', function () { aiToggleTurnProcess(turn); });
+        aiScrollBottom();
+        return turn;
+      }
+      function aiProcessLabel (turn, collapsed) {
+        if (IS_ZH) return (collapsed ? '展开任务执行过程' : '收起任务执行过程') + (turn.steps ? '（' + turn.steps + ' 步）' : '');
+        return (collapsed ? 'Show task steps' : 'Hide task steps') + (turn.steps ? ' (' + turn.steps + ')' : '');
+      }
+      function aiToggleTurnProcess (turn, force) {
+        var collapse = force === undefined ? !turn.collapsed : !!force;
+        turn.collapsed = collapse;
+        turn.processEl.classList.toggle('collapsed', collapse);
+        turn.toggle.classList.toggle('open', !collapse);
+        turn.toggle.setAttribute('aria-expanded', collapse ? 'false' : 'true');
+        turn.toggleLabel.textContent = aiProcessLabel(turn, collapse);
+        aiScrollBottom();
+      }
+      function aiFinishTurn (turn, note) {
+        if (turn.hasTools) {
+          turn.toggle.hidden = false;
+          aiToggleTurnProcess(turn, true);
+        } else {
+          turn.processEl.remove();
+        }
+        if (note && !turn.finalEl.textContent.trim()) {
+          var extra = document.createElement('div');
+          extra.textContent = note;
+          turn.finalEl.appendChild(extra);
+        }
+        aiScrollBottom();
+      }
+      /** 单轮模型输出的流式容器：思考过程 + 正文（不使用气泡） */
+      function aiCreateRoundUI (container) {
+        var el = document.createElement('div');
+        el.className = 'ai-round';
+        var dots = document.createElement('span');
+        dots.className = 'ai-thinking';
+        dots.innerHTML = '<i></i><i></i><i></i>';
+        var body = document.createElement('div');
+        body.className = 'ai-msg-body';
+        el.appendChild(dots);
+        el.appendChild(body);
+        container.appendChild(el);
+        var reasoningBox = null;
+        var reasoningText = null;
+        var hasText = false;
+        function removeDots () {
+          if (dots && dots.parentNode) dots.remove();
+          dots = null;
+        }
+        function ensureReasoning () {
+          if (reasoningBox) return reasoningText;
+          reasoningBox = document.createElement('details');
+          reasoningBox.className = 'ai-reasoning';
+          reasoningBox.open = true;
+          var summary = document.createElement('summary');
+          summary.textContent = IS_ZH ? '思考过程' : 'Thinking';
+          reasoningText = document.createElement('div');
+          reasoningText.className = 'ai-reasoning-text';
+          reasoningBox.appendChild(summary);
+          reasoningBox.appendChild(reasoningText);
+          el.insertBefore(reasoningBox, el.firstChild);
+          return reasoningText;
+        }
+        return {
+          el: el,
+          setText: function (text) {
+            var visible = aiVisibleText(text);
+            if (visible) {
+              removeDots();
+              body.innerHTML = aiFormatText(visible);
+              hasText = true;
+            }
+            aiScrollBottom();
+          },
+          setReasoning: function (text) {
+            var target = ensureReasoning();
+            target.textContent = text;
+            removeDots();
+            aiScrollBottom();
+          },
+          hasText: function () { return hasText; },
+          finalize: function () {
+            if (reasoningBox) reasoningBox.open = false;
+            if (dots) removeDots();
+          }
+        };
+      }
+      function aiAppendToolCard (container, call) {
+        var card = document.createElement('div');
+        card.className = 'ai-tool-card';
+        var head = document.createElement('div');
+        head.className = 'ai-tool-name';
+        head.innerHTML = '<svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5 5L3 18l3 3 6.7-6.7a4 4 0 0 0 5-5l-2.5 2.5-2.8-2.8z"/></svg>';
+        var name = document.createElement('span');
+        name.textContent = AI_TOOL_LABELS[call.tool] || call.tool;
+        var status = document.createElement('span');
+        status.className = 'ai-tool-status';
+        status.textContent = IS_ZH ? '执行中…' : 'Running…';
+        head.appendChild(name);
+        head.appendChild(status);
+        card.appendChild(head);
+        var detail = document.createElement('div');
+        detail.className = 'ai-tool-detail';
+        detail.textContent = aiToolBrief(call);
+        card.appendChild(detail);
+        container.appendChild(card);
+        aiScrollBottom();
+        return { card: card, status: status, detail: detail };
+      }
+      function aiToolBrief (call) {
+        var a = call.args || {};
+        if (call.tool === 'add_shape') return (a.shape || 'rect') + ' ' + Math.round(aiNum(a.width, 100)) + '×' + Math.round(aiNum(a.height, 100));
+        if (call.tool === 'add_text') return String(a.text || '').slice(0, 40);
+        if (call.tool === 'draw_brush') return (a.points && a.points.length ? a.points.length : 0) + (IS_ZH ? ' 个点' : ' points');
+        if (a.layerName) return 'layer: ' + a.layerName;
+        if (a.layerId !== undefined) return 'layer #' + a.layerId;
+        return '';
+      }
+      function aiUpdateToolCard (ui, result) {
+        ui.card.classList.add(result.ok ? 'done' : 'failed');
+        ui.status.textContent = result.ok ? (IS_ZH ? '完成' : 'Done') : (IS_ZH ? '失败' : 'Failed');
+        var text = result.ok
+          ? (result.createdLayer ? (IS_ZH ? '已新建绘制图层' : 'Created a paint layer') : '')
+          : (result.error || (IS_ZH ? '未知错误' : 'Unknown error'));
+        if (text) ui.detail.textContent = text;
+        aiScrollBottom();
+      }
+      function aiShowWelcome () {
+        aiEls.messages.innerHTML = '';
+        var wrap = document.createElement('div');
+        wrap.className = 'ai-welcome';
+        wrap.innerHTML =
+          '<div class="ai-welcome-icon"><svg viewBox="0 0 24 24"><path d="M12 2a1 1 0 0 1 .95.68l1.7 4.67 4.67 1.7a1 1 0 0 1 0 1.9l-4.67 1.7-1.7 4.67a1 1 0 0 1-1.9 0l-1.7-4.67-4.67-1.7a1 1 0 0 1 0-1.9l4.67-1.7 1.7-4.67A1 1 0 0 1 12 2zm7 12a.9.9 0 0 1 .86.61l.85 2.34 2.34.85a.9.9 0 0 1 0 1.71l-2.34.85-.85 2.34a.9.9 0 0 1-1.71 0l-.85-2.34-2.34-.85a.9.9 0 0 1 0-1.71l2.34-.85.85-2.34A.9.9 0 0 1 19 14z"/></svg></div>' +
+          '<div class="ai-welcome-title">' + (IS_ZH ? 'AI 图片编辑' : 'AI Image Editing') + '</div>' +
+          '<div class="ai-welcome-desc">' + (IS_ZH
+            ? '告诉我你想怎么改，我会直接调用编辑工具：添加形状/文字、绘制、擦除、删除图层、调整颜色与图层顺序。模型与 API Key 使用「设置 → AI 模型」中的配置。'
+            : 'Tell me what to change and I will call editing tools directly: add shapes/text, draw, erase, delete layers, adjust colors and layer order. The model and API key come from Settings → AI Models.') + '</div>';
+        var actions = document.createElement('div');
+        actions.className = 'ai-welcome-actions';
+        var prompts = IS_ZH
+          ? [
+            { label: '把当前图层调成黑白', text: '把当前图层调成黑白' },
+            { label: '添加居中文字', text: '在画布中央添加文字“Hello”，使用白色粗体' },
+            { label: '删除当前图层', text: '删除当前选中的图层' }
+          ]
+          : [
+            { label: 'Make it grayscale', text: 'Make the active layer grayscale' },
+            { label: 'Add centered text', text: 'Add the text "Hello" in the center, white and bold' },
+            { label: 'Delete active layer', text: 'Delete the active layer' }
+          ];
+        prompts.forEach(function (p) {
+          var b = document.createElement('button');
+          b.className = 'ai-quick-btn';
+          b.textContent = p.label;
+          b.addEventListener('click', function () { aiSendMessage(p.text); });
+          actions.appendChild(b);
+        });
+        wrap.appendChild(actions);
+        aiEls.messages.appendChild(wrap);
+      }
+      function aiSetBusy (busy) {
+        ai.busy = busy;
+        if (!aiEls.send) return;
+        aiEls.send.classList.toggle('streaming', busy);
+        aiEls.send.title = busy ? (IS_ZH ? '停止生成' : 'Stop') : (IS_ZH ? '发送' : 'Send');
+        aiEls.sendIcon.classList.toggle('hidden', busy);
+        aiEls.stopIcon.classList.toggle('hidden', !busy);
+      }
+      function aiSendMessage (text) {
+        if (ai.busy) return;
+        text = String(text || '').trim();
+        if (!text) return;
+        if (pendingTextLayerId) commitTextEdit();
+        if (xform) commitTransform();
+        var target = aiResolveTarget();
+        if (!target) {
+          toast(IS_ZH ? '请先在设置中配置 AI 模型与 API Key' : 'Configure a model and API key in Settings first');
+          aiOpenSettings();
+          return;
+        }
+        if (target.apiFormat !== 'ollama' && !target.apiKey) {
+          toast(IS_ZH ? '请先在设置中填写 API Key' : 'Enter an API key in Settings first');
+          aiOpenSettings();
+          return;
+        }
+        if (!target.endpoint) {
+          toast(IS_ZH ? '模型接口地址为空，请在设置中检查' : 'Model endpoint is empty; check Settings');
+          return;
+        }
+        if (aiEls.input) { aiEls.input.value = ''; aiAutoGrow(); }
+        var welcome = aiEls.messages.querySelector('.ai-welcome');
+        if (welcome) welcome.remove();
+        ai.history.push({ role: 'user', content: text });
+        aiAddUserBubble(text);
+        aiSetBusy(true);
+        aiRunAgent(target).catch(function (error) {
+          aiAddErrorBubble(error);
+        }).then(function () {
+          aiSetBusy(false);
+          ai.abort = null;
+        });
+      }
+      function aiAddErrorBubble (error) {
+        var el = document.createElement('div');
+        el.className = 'ai-msg error';
+        var msg = (error && error.message) || String(error);
+        if (error && error.name === 'AbortError') msg = IS_ZH ? '已停止生成' : 'Stopped';
+        el.textContent = (IS_ZH ? '请求失败：' : 'Request failed: ') + msg;
+        aiEls.messages.appendChild(el);
+        aiScrollBottom();
+      }
+      async function aiRunAgent (target) {
+        var MAX_ROUNDS = 5;
+        var turn = aiCreateTurn();
+        var lastNote = '';
+        for (var round = 0; round < MAX_ROUNDS; round++) {
+          var messages = aiOpenAiMessages(target);
+          var roundUI = aiCreateRoundUI(turn.processBody);
+          var result;
+          try {
+            result = await aiStreamRound(target, messages, roundUI);
+          } catch (error) {
+            if (error && error.name === 'AbortError') {
+              var partial = (error && error.partial) || {};
+              if (partial.text) roundUI.setText(partial.text);
+              if (partial.reasoning) roundUI.setReasoning(partial.reasoning);
+              roundUI.finalize();
+              var stopped = document.createElement('div');
+              stopped.textContent = IS_ZH ? '已停止生成' : 'Stopped';
+              turn.finalEl.appendChild(stopped);
+              return;
+            }
+            roundUI.el.remove();
+            if (turn.hasTools) aiFinishTurn(turn, '');
+            else turn.el.remove();
+            throw error;
+          }
+          var content = result.text || '';
+          ai.history.push({ role: 'assistant', content: content });
+          var calls = aiParseToolCalls(content);
+          if (!calls.length) {
+            // 最终回答：从任务过程区移到最终总结区，过程默认折叠
+            turn.finalEl.appendChild(roundUI.el);
+            roundUI.finalize();
+            if (!roundUI.hasText()) {
+              var empty = document.createElement('div');
+              empty.textContent = IS_ZH ? '（模型没有返回文字内容）' : '(No text returned)';
+              turn.finalEl.appendChild(empty);
+            }
+            break;
+          }
+          turn.hasTools = true;
+          turn.steps += calls.length;
+          var resultLines = [];
+          for (var i = 0; i < calls.length; i++) {
+            var ui = aiAppendToolCard(roundUI.el, calls[i]);
+            var toolResult = await aiExecuteTool(calls[i]);
+            aiUpdateToolCard(ui, toolResult);
+            var line = { tool: calls[i].tool, ok: toolResult.ok !== false };
+            if (!toolResult.ok) line.error = toolResult.error;
+            else line.result = toolResult;
+            resultLines.push('<neowarp-image-tool-result>' + JSON.stringify(line) + '</neowarp-image-tool-result>');
+          }
+          roundUI.finalize();
+          ai.history.push({
+            role: 'user',
+            content: (IS_ZH ? '工具执行结果如下。若任务已完成，请用一两句话总结；若还需继续修改，可继续输出工具调用。\n' : 'Tool results below. If the task is complete, summarize briefly; otherwise continue with more tool calls.\n') + resultLines.join('\n')
+          });
+          aiScrollBottom();
+          if (round === MAX_ROUNDS - 1) {
+            lastNote = IS_ZH ? '已达到单次最多 5 轮工具调用，可继续发消息让 AI 接着处理。' : 'Reached the 5-round tool limit; send another message to continue.';
+          }
+        }
+        aiFinishTurn(turn, lastNote);
+      }
+      function aiAutoGrow () {
+        var input = aiEls.input;
+        if (!input) return;
+        input.style.height = 'auto';
+        input.style.height = Math.min(input.scrollHeight, 112) + 'px';
+      }
+      function aiTogglePanel (open) {
+        if (!aiEls.drawer) return;
+        var willOpen = open === undefined ? !aiEls.drawer.classList.contains('open') : !!open;
+        aiEls.drawer.classList.toggle('open', willOpen);
+        if (willOpen) {
+          if (typeof IPC.getAiModelConfigs === 'function') {
+            Promise.resolve(IPC.getAiModelConfigs()).then(aiRefreshConfigs, function () {});
+          } else {
+            aiRefreshConfigs();
+          }
+          setTimeout(function () { if (aiEls.input) aiEls.input.focus(); }, 180);
+        }
+      }
+      function aiClearChat () {
+        if (ai.busy && ai.abort) ai.abort.abort();
+        ai.history = [];
+        aiShowWelcome();
+      }
+      function aiInit () {
+        aiEls.drawer = $('ai-drawer');
+        aiEls.messages = $('ai-messages');
+        aiEls.input = $('ai-input');
+        aiEls.send = $('ai-send');
+        aiEls.sendIcon = $('ai-send-icon');
+        aiEls.stopIcon = $('ai-stop-icon');
+        aiEls.chip = $('ai-model-chip');
+        if (!aiEls.drawer) return;
+        if (!IS_ZH) {
+          aiEls.input.placeholder = 'Describe how to edit the image…';
+          aiEls.chip.textContent = 'No model';
+        }
+        $('btn-ai').addEventListener('click', function () { aiTogglePanel(); });
+        $('ai-close-btn').addEventListener('click', function () { aiTogglePanel(false); });
+        $('ai-clear-btn').addEventListener('click', aiClearChat);
+        aiEls.chip.addEventListener('click', aiOpenSettings);
+        $('ai-settings-btn').addEventListener('click', aiOpenSettings);
+        aiEls.send.addEventListener('click', function () {
+          if (ai.busy) { if (ai.abort) ai.abort.abort(); return; }
+          aiSendMessage(aiEls.input.value);
+        });
+        aiEls.input.addEventListener('input', aiAutoGrow);
+        aiEls.input.addEventListener('keydown', function (e) {
+          e.stopPropagation();
+          if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+            e.preventDefault();
+            if (!ai.busy) aiSendMessage(aiEls.input.value);
+          }
+        });
+        aiShowWelcome();
+        // 读取「设置 → AI 模型」中的共享配置
+        if (typeof IPC.getAiModelConfigs === 'function') {
+          Promise.resolve(IPC.getAiModelConfigs()).then(aiRefreshConfigs, function () {});
+        } else {
+          aiUpdateChip();
+        }
+        if (typeof IPC.onAiModelConfigsChanged === 'function') {
+          IPC.onAiModelConfigsChanged(function (payload) { aiRefreshConfigs(payload); });
+        }
+      }
+
       // ---------- 19. 初始化 ----------
       function syncAll () {
         renderLayerList();
@@ -3925,6 +5603,9 @@
         // 指针事件
         overlay.addEventListener('mousedown', function (e) {
           if (xform) { var p = screenToDoc(e.clientX, e.clientY); if (startXformDrag(e, p)) { session = { kind: 'xform' }; return; } }
+          // 文字工具：阻止 mousedown 的默认聚焦行为，否则画布会在 placeText 后
+          // 抢走 textarea 焦点，触发 blur 立即提交并删掉空文字图层
+          if (tool === 'text') e.preventDefault();
           pointerDown(e);
         });
         canvasScroll.addEventListener('mousedown', function (e) {
@@ -3993,6 +5674,7 @@
         // 光标
         overlay.addEventListener('mousemove', function () { canvasScroll.style.cursor = toolCursor(); });
 
+        aiInit();
         updateEmptyState();
         drawRulers();
       }

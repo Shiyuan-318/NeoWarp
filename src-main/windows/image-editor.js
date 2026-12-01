@@ -2,6 +2,7 @@ const path = require('path');
 const {dialog} = require('electron');
 const AbstractWindow = require('./abstract');
 const {getEffectiveTheme} = require('../effective-theme');
+const {registerAiModelConfigIpc} = require('../ai-model-configs');
 const fsPromises = require('fs/promises');
 const editorWindowEvents = require('../editor-window-events');
 
@@ -18,6 +19,9 @@ class ImageEditorWindow extends AbstractWindow {
     this.window.setTitle('图片编辑器');
 
     this.ipc.handle('image-editor-get-theme', () => getEffectiveTheme());
+
+    // 统一的 AI 模型配置 / 转发令牌通道（与 AI 助手、SOLO、扩展编辑器共用）
+    registerAiModelConfigIpc(this.ipc);
 
     // 渲染进程应用主题后回带，用于同步窗口背景色，避免边缘露底
     this.ipc.on('image-editor-theme-applied', (event, theme) => {

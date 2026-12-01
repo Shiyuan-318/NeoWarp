@@ -220,12 +220,14 @@ function broadcastAiModelConfigsChanged (sender) {
   const SoloWindow = require('./windows/solo');
   const ExtensionEditorWindow = require('./windows/extension-editor');
   const DesktopSettingsWindow = require('./windows/desktop-settings');
+  const ImageEditorWindow = require('./windows/image-editor');
   const payload = getModelConfigs();
   const targets = [
     ...AbstractWindow.getWindowsByClass(AIAssistantWindow),
     ...AbstractWindow.getWindowsByClass(SoloWindow),
     ...AbstractWindow.getWindowsByClass(ExtensionEditorWindow),
-    ...AbstractWindow.getWindowsByClass(DesktopSettingsWindow)
+    ...AbstractWindow.getWindowsByClass(DesktopSettingsWindow),
+    ...AbstractWindow.getWindowsByClass(ImageEditorWindow)
   ];
   for (const win of targets) {
     if (win.window && !win.window.isDestroyed() && win.window.webContents !== sender) {
@@ -262,8 +264,8 @@ function registerAiModelConfigIpc (ipc) {
   });
   // AI 转发协议（tw-ai-proxy）的能力令牌：转发协议是带 SSE 流的裸 HTTP
   // 通道，必须确认调用方身份。主进程按发起窗口的真实 URL 判定，只有 AI
-  // 助手 / SOLO / 扩展编辑器 / 桌面设置这几个页面能拿到令牌；令牌同时绑定
-  // 页面来源并约束可访问的目标（见 ai-proxy.js）。
+  // 助手 / SOLO / 扩展编辑器 / 桌面设置 / 图片编辑器这几个页面能拿到令牌；
+  // 令牌同时绑定页面来源并约束可访问的目标（见 ai-proxy.js）。
   ipc.handle('ai-get-proxy-token', (event, payload) => {
     const frameUrl = (event.senderFrame && event.senderFrame.url) ||
       (event.sender && typeof event.sender.getURL === 'function' ? event.sender.getURL() : '');

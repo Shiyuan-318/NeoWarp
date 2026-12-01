@@ -164,7 +164,9 @@ const FILE_SCHEMES = {
     root: path.resolve(__dirname, '../src-renderer/image-editor'),
     standard: true,
     secure: true,
-    csp: "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data: blob:"
+    // connect-src 与其余 AI 页面一致：内置服务商直连、自定义端点走 tw-ai-proxy
+    csp: "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src " +
+      AI_CONNECT_SRC + '; ' + AI_EXTRA_CSP
   },
   'tw-project-analysis': {
     root: path.resolve(__dirname, '../src-renderer/project-analysis'),
@@ -579,7 +581,7 @@ const readProtocolRequestBody = async (request) => {
   return Buffer.concat(chunks);
 };
 
-// 只有 AI 助手 / SOLO / 扩展编辑器 / 桌面设置这几个页面可以用转发协议，
+// 只有 AI 助手 / SOLO / 扩展编辑器 / 桌面设置 / 图片编辑器这些页面可以用转发协议，
 // 见 ai-proxy.js 的 ALLOWED_CALLER_ORIGINS。
 // tw-ai-proxy 现在不再带 bypassCSP，但页面自己的 connect-src 并不是可靠的
 // 边界（没有 CSP 的页面等于全开，页面里被注入的脚本照样能发请求），所以

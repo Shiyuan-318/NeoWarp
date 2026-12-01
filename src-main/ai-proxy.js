@@ -25,7 +25,8 @@ const ALLOWED_CALLER_ORIGINS = [
   'tw-ai-assistant://',
   'tw-solo://',
   'tw-extension-editor://',
-  'tw-desktop-settings://'
+  'tw-desktop-settings://',
+  'tw-image-editor://'
 ];
 
 // 内置服务商的 origin。须与 ai-assistant.html 的 PROVIDERS、
