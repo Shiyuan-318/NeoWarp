@@ -1658,6 +1658,8 @@
             padding: 1px 0;
         }
         .tu-row.is-sub { padding-left: 15px; }
+        /* 分组标题（如「结束原因」）：不加值，只想跟上一组拉开一点距离 */
+        .tu-subhead { padding-top: 4px; color: var(--text); font-weight: 600; }
         .tu-dot {
             width: 8px;
             height: 8px;
@@ -2108,9 +2110,6 @@
         .input-area.floating .input-wrapper .input-right-actions {
             position: relative;
             z-index: 1;
-        }
-        .input-area.floating .input-wrapper:focus-within {
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.16), inset 0 0 0 1.5px var(--accent), 0 0 0 4px var(--accent-ring);
         }
         .input-area.floating .input-wrapper textarea {
             min-height: 52px;
@@ -2788,8 +2787,6 @@
             min-height: 56px;
             width: 100%;
             box-shadow: inset 0 0 0 1px var(--border), 0 1px 3px rgba(0, 0, 0, 0.04);
-        }        .input-wrapper:focus-within {
-            box-shadow: inset 0 0 0 1.5px var(--accent), 0 0 0 4px var(--accent-ring);
         }
         .input-wrapper textarea {
             flex: 1;
@@ -6324,7 +6321,7 @@
     'use strict';
 
     // 服务商品牌 LOGO（24×24，currentColor 填充，白色显示在品牌色方块上）。
-    // 来源：@lobehub/icons-static-svg（OpenAI/DeepSeek/Zhipu/Kimi/Huawei/Qwen/SenseNova）、
+    // 来源：@lobehub/icons-static-svg（OpenAI/DeepSeek/Zhipu/Kimi/Huawei/Qwen/SenseNova/MiniMax/Hunyuan/NVIDIA/StepFun）、
     // simple-icons（Google Gemini）；custom 为通用图标（Material Symbols, Apache-2.0）。
     var AI_LOGO_SVG = {
         openai: '<svg aria-hidden="true" focusable="false" fill="currentColor" fill-rule="evenodd" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z"></path></svg>',
@@ -6335,6 +6332,10 @@
         huaweipangu: '<svg aria-hidden="true" focusable="false" fill="currentColor" fill-rule="evenodd" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M10.341 17.042s.062-.061 0-.061C7.516 10.902 3.646 6.22 3.646 6.22S1.557 8.168 1.68 10.174c.061 1.52 1.228 2.37 1.228 2.37 1.843 1.763 6.266 4.012 7.31 4.499h.123zm-.737 1.52c0-.061-.123-.061-.123-.061l-7.371.243c.798 1.398 2.15 2.492 3.563 2.188.983-.243 3.194-1.763 3.87-2.25.123-.12.061-.12.061-.12zm.123-.67c.062-.06 0-.12 0-.12C6.471 15.581.206 12.3.206 12.3c-.553 1.763.184 3.161.184 3.161.798 1.702 2.334 2.189 2.334 2.189.676.303 1.413.303 1.413.303h5.529c.061 0 .061-.06.061-.06zm.492-14.831c-.308 0-1.168.243-1.168.243-1.965.486-2.395 2.249-2.395 2.249-.369 1.094 0 2.31 0 2.31.675 2.857 3.87 7.598 4.545 8.57l.062.062c.061 0 .061-.061.061-.061C12.43 5.796 10.22 3.06 10.22 3.06zm2.457 13.373c.061 0 .123-.061.123-.061.737-1.033 3.87-5.714 4.545-8.57 0 0 .369-1.399 0-2.31 0 0-.491-1.764-2.457-2.25 0 0-.553-.121-1.167-.243 0 0-2.211 2.796-1.106 13.312 0 .122.062.122.062.122zm1.72 2.067s-.062 0-.062.06v.122c.738.486 2.826 2.006 3.87 2.249 0 0 1.905.669 3.563-2.188l-7.371-.243zm9.398-6.261s-6.265 3.343-9.521 5.531c0 0-.062.06-.062.122 0 0 0 .06.062.06h5.651s.553 0 1.29-.303c0 0 1.536-.487 2.396-2.25 0-.06.737-1.458.184-3.16zM13.66 17.042s.061.06.122 0c1.045-.547 5.468-2.736 7.31-4.499 0 0 1.168-.911 1.23-2.37.122-2.067-1.967-3.951-1.967-3.951s-3.87 4.559-6.695 10.698c0 0-.062.06 0 .122z"></path></svg>',
         qwen: '<svg aria-hidden="true" focusable="false" fill="currentColor" fill-rule="evenodd" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12.604 1.34c.393.69.784 1.382 1.174 2.075a.18.18 0 00.157.091h5.552c.174 0 .322.11.446.327l1.454 2.57c.19.337.24.478.024.837-.26.43-.513.864-.76 1.3l-.367.658c-.106.196-.223.28-.04.512l2.652 4.637c.172.301.111.494-.043.77-.437.785-.882 1.564-1.335 2.34-.159.272-.352.375-.68.37-.777-.016-1.552-.01-2.327.016a.099.099 0 00-.081.05 575.097 575.097 0 01-2.705 4.74c-.169.293-.38.363-.725.364-.997.003-2.002.004-3.017.002a.537.537 0 01-.465-.271l-1.335-2.323a.09.09 0 00-.083-.049H4.982c-.285.03-.553-.001-.805-.092l-1.603-2.77a.543.543 0 01-.002-.54l1.207-2.12a.198.198 0 000-.197 550.951 550.951 0 01-1.875-3.272l-.79-1.395c-.16-.31-.173-.496.095-.965.465-.813.927-1.625 1.387-2.436.132-.234.304-.334.584-.335a338.3 338.3 0 012.589-.001.124.124 0 00.107-.063l2.806-4.895a.488.488 0 01.422-.246c.524-.001 1.053 0 1.583-.006L11.704 1c.341-.003.724.032.9.34zm-3.432.403a.06.06 0 00-.052.03L6.254 6.788a.157.157 0 01-.135.078H3.253c-.056 0-.07.025-.041.074l5.81 10.156c.025.042.013.062-.034.063l-2.795.015a.218.218 0 00-.2.116l-1.32 2.31c-.044.078-.021.118.068.118l5.716.008c.046 0 .08.02.104.061l1.403 2.454c.046.081.092.082.139 0l5.006-8.76.783-1.382a.055.055 0 01.096 0l1.424 2.53a.122.122 0 00.107.062l2.763-.02a.04.04 0 00.035-.02.041.041 0 000-.04l-2.9-5.086a.108.108 0 010-.113l.293-.507 1.12-1.977c.024-.041.012-.062-.035-.062H9.2c-.059 0-.073-.026-.043-.077l1.434-2.505a.107.107 0 000-.114L9.225 1.774a.06.06 0 00-.053-.031zm6.29 8.02c.046 0 .058.02.034.06l-.832 1.465-2.613 4.585a.056.056 0 01-.05.029.058.058 0 01-.05-.029L8.498 9.841c-.02-.034-.01-.052.028-.054l.216-.012 6.722-.012z"></path></svg>',
         sensenova: '<svg aria-hidden="true" focusable="false" fill="currentColor" fill-rule="evenodd" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M23 8.333h-7.333v7.334H23V8.333z"></path><path d="M1 1v14.667h7.333V8.333h7.334V1H1z" fill-opacity=".33"></path><path d="M14.038 4.333h.17l1.459 1.456v.17l-1.63-1.626zM13.224 4.333h.17l2.273 2.268v.17l-2.443-2.438zM12.41 4.333h.17l3.087 3.08v.17l-3.257-3.25zM11.596 4.333h.17l3.9 3.892v.108h-.06l-4.01-4zM10.782 4.333h.17l4.01 4h-.17l-4.01-4zM9.968 4.333h.17l4.009 4h-.17l-4.01-4zM9.154 4.333h.17l4.009 4h-.17l-4.01-4zM8.34 4.333h.17l4.01 4h-.17l-4.01-4zM7.521 4.333h.17l4.01 4h-.17l-4.01-4zM6.707 4.333h.17l4.01 4h-.17l-4.01-4zM5.892 4.333h.17l4.009 4h-.17l-4.01-4zM5.077 4.333h.17l4.01 4h-.17l-4.01-4zM4.333 4.403v-.07h.1l4.01 4h-.11v.06l-4-3.99zM4.333 5.215v-.17l4 3.991v.17l-4-3.99zM4.333 6.027v-.17l4 3.991v.17l-4-3.99zM4.333 6.84v-.17l4 3.99v.17l-4-3.99zM4.333 7.652v-.17l4 3.99v.17l-4-3.99zM4.333 8.464v-.17l4 3.99v.17l-4-3.99zM4.333 9.276v-.17l4 3.991v.17l-4-3.991zM4.333 10.088v-.17l4 3.991v.17l-4-3.991zM4.333 10.9v-.17l4 3.991v.17l-4-3.991zM4.333 11.712v-.17l4 3.991v.134h-.036l-3.964-3.955zM4.333 12.526v-.17l3.318 3.31h-.17l-3.148-3.14zM4.333 13.34v-.169l2.502 2.496h-.17L4.333 13.34zM4.333 14.152v-.169l1.688 1.684h-.17l-1.518-1.514zM4.333 14.965v-.17l.874.872h-.17l-.704-.702zM15.667 5.146l-.815-.813h.17l.645.644v.169z"></path><path d="M23 15.667h-7.333V23H23v-7.333z" fill-opacity=".33"></path><path d="M15.667 15.667H8.333V23h7.334v-7.333z"></path></svg>',
+        minimax: '<svg aria-hidden="true" focusable="false" fill="currentColor" fill-rule="evenodd" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M16.278 2c1.156 0 2.093.927 2.093 2.07v12.501a.74.74 0 00.744.709.74.74 0 00.743-.709V9.099a2.06 2.06 0 012.071-2.049A2.06 2.06 0 0124 9.1v6.561a.649.649 0 01-.652.645.649.649 0 01-.653-.645V9.1a.762.762 0 00-.766-.758.762.762 0 00-.766.758v7.472a2.037 2.037 0 01-2.048 2.026 2.037 2.037 0 01-2.048-2.026v-12.5a.785.785 0 00-.788-.753.785.785 0 00-.789.752l-.001 15.904A2.037 2.037 0 0113.441 22a2.037 2.037 0 01-2.048-2.026V18.04c0-.356.292-.645.652-.645.36 0 .652.289.652.645v1.934c0 .263.142.506.372.638.23.131.514.131.744 0a.734.734 0 00.372-.638V4.07c0-1.143.937-2.07 2.093-2.07zm-5.674 0c1.156 0 2.093.927 2.093 2.07v11.523a.648.648 0 01-.652.645.648.648 0 01-.652-.645V4.07a.785.785 0 00-.789-.78.785.785 0 00-.789.78v14.013a2.06 2.06 0 01-2.07 2.048 2.06 2.06 0 01-2.071-2.048V9.1a.762.762 0 00-.766-.758.762.762 0 00-.766.758v3.8a2.06 2.06 0 01-2.071 2.049A2.06 2.06 0 010 12.9v-1.378c0-.357.292-.646.652-.646.36 0 .653.29.653.646V12.9c0 .418.343.757.766.757s.766-.339.766-.757V9.099a2.06 2.06 0 012.07-2.048 2.06 2.06 0 012.071 2.048v8.984c0 .419.343.758.767.758.423 0 .766-.339.766-.758V4.07c0-1.143.937-2.07 2.093-2.07z"></path></svg>',
+        hunyuan: '<svg aria-hidden="true" focusable="false" fill="currentColor" fill-rule="evenodd" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 0c6.627 0 12 5.373 12 12s-5.373 12-12 12S0 18.627 0 12 5.373 0 12 0zm1.652 1.123l-.01-.001c.533.097 1.023.233 1.41.404 6.084 2.683 7.396 9.214 1.601 14.338a3.781 3.781 0 01-5.337-.328 3.654 3.654 0 01-.884-3.044c-1.934.6-3.295 2.305-3.524 4.45-.204 1.912.324 4.044 2.056 5.634l.245.067C10.1 22.876 11.036 23 12 23c6.075 0 11-4.925 11-11 0-5.513-4.056-10.08-9.348-10.877zM2.748 6.21c-.178.269-.348.536-.51.803l-.235.394.078-.167A10.957 10.957 0 001 12c0 4.919 3.228 9.083 7.682 10.49l.214.065C3.523 18.528 2.84 14.149 6.47 8.68A2.234 2.234 0 102.748 6.21zm10.157-5.172c4.408 1.33 3.61 5.41 2.447 6.924-.86 1.117-2.922 1.46-3.708 2.238-.666.657-1.077 1.462-1.212 2.291A5.303 5.303 0 0112 12.258a5.672 5.672 0 001.404-11.169 10.51 10.51 0 00-.5-.052z"></path></svg>',
+        nvidia: '<svg aria-hidden="true" focusable="false" fill="currentColor" fill-rule="evenodd" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M10.212 8.976V7.62c.127-.01.256-.017.388-.021 3.596-.117 5.957 3.184 5.957 3.184s-2.548 3.647-5.282 3.647a3.227 3.227 0 01-1.063-.175v-4.109c1.4.174 1.681.812 2.523 2.258l1.873-1.627a4.905 4.905 0 00-3.67-1.846 6.594 6.594 0 00-.729.044m0-4.476v2.025c.13-.01.259-.019.388-.024 5.002-.174 8.261 4.226 8.261 4.226s-3.743 4.69-7.643 4.69c-.338 0-.675-.031-1.007-.092v1.25c.278.038.558.057.838.057 3.629 0 6.253-1.91 8.794-4.169.421.347 2.146 1.193 2.501 1.564-2.416 2.083-8.048 3.763-11.24 3.763-.308 0-.603-.02-.894-.048V19.5H24v-15H10.21zm0 9.756v1.068c-3.356-.616-4.287-4.21-4.287-4.21a7.173 7.173 0 014.287-2.138v1.172h-.005a3.182 3.182 0 00-2.502 1.178s.615 2.276 2.507 2.931m-5.961-3.3c1.436-1.935 3.604-3.148 5.961-3.336V6.523C5.81 6.887 2 10.723 2 10.723s2.158 6.427 8.21 7.015v-1.166C5.77 16 4.25 10.958 4.25 10.958h-.002z"></path></svg>',
+        stepfun: '<svg aria-hidden="true" focusable="false" fill="currentColor" fill-rule="evenodd" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 0C5.372 0 0 5.372 0 12s5.372 12 12 12 12-5.372 12-12S18.628 0 12 0zM8.762 19.614H4.376v-4.386h4.386v4.386zm5.423 0H9.798v-4.386h4.387v4.386zm0-5.42H9.798V9.81h4.387v4.386zm0-5.418H9.798V4.39h4.387v4.386zm5.422-.004h-4.386V4.386h4.386v4.386z"></path></svg>',
         custom: '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" fill="currentColor"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg>'
     };
 
@@ -6348,6 +6349,10 @@
         { key: 'gemini', color: '#4285f4', words: ['gemini', 'google'] },
         { key: 'huaweipangu', color: '#c7000b', words: ['pangu', 'huawei', '盘古', '华为'] },
         { key: 'sensenova', color: '#0a5cff', words: ['sensenova', 'sense-nova', '日日新'] },
+        { key: 'minimax', color: '#e2167e', words: ['minimax', 'mini-max', 'abab'] },
+        { key: 'hunyuan', color: '#0055e9', words: ['hunyuan', '混元', 'hy'] },
+        { key: 'nvidia', color: '#74b71b', words: ['nvidia', 'nemotron'] },
+        { key: 'stepfun', color: '#000000', words: ['step', 'stepfun', '阶跃'] },
         { key: 'openai', color: '#10a37f', words: ['openai', 'open-ai', 'gpt', 'chatgpt', 'davinci'] }
     ];
 
@@ -7457,7 +7462,15 @@
             turnElapsed: '{t} elapsed',
             turnSpeedTitle: 'Generation stats',
             turnSpeedLabel: 'Output speed',
-            turnTtftLabel: 'First token',
+            turnRequestsLabel: 'Model calls',
+            turnElapsedLabel: 'Total time',
+            turnSpeedFastest: 'Fastest',
+            turnSpeedSlowest: 'Slowest',
+            turnTtftAvgLabel: 'First token (avg)',
+            turnTtftRangeLabel: 'First token (min ~ max)',
+            turnEndReasonTitle: 'End reasons',
+            turnEndToolCalls: 'Tool calls',
+            turnEndNormal: 'Normal end',
             groupProvider: 'Provider',
             groupModel: 'Model',
             groupEndpoint: 'Endpoint',
@@ -7753,8 +7766,16 @@
             turnReply: '回复内容',
             turnElapsed: '用时 {t}',
             turnSpeedTitle: '生成统计',
-            turnSpeedLabel: 'Token 输出速度',
-            turnTtftLabel: '首字延迟',
+            turnSpeedLabel: '输出速度',
+            turnRequestsLabel: '模型调用次数',
+            turnElapsedLabel: '总耗时',
+            turnSpeedFastest: '最快',
+            turnSpeedSlowest: '最慢',
+            turnTtftAvgLabel: '首字延迟（均值）',
+            turnTtftRangeLabel: '首字延迟（最小 ~ 最大）',
+            turnEndReasonTitle: '结束原因',
+            turnEndToolCalls: '调用工具',
+            turnEndNormal: '正常结束',
             groupProvider: '服务商',
             groupModel: '模型',
             groupEndpoint: '接口地址',
@@ -9044,7 +9065,16 @@
             requests: 0, startedAt: Date.now(),
             // 首字延迟：本轮首个 token 从回合计时起点到抵达的等待时长；
             // 输出时长：各次请求「首 token → 流结束」的纯输出时间合计（工具循环不计中间执行）
-            firstTokenMs: 0, outputMs: 0
+            firstTokenMs: 0, outputMs: 0,
+            // 上下文占用：最后一次请求的输入量（接口回报优先），脚注按它显示已用上下文；
+            // 与上面累计的 prompt（本轮输入合计）不是一回事
+            contextTokens: 0,
+            // 逐请求统计：首字延迟的合计/最小/最大与单次输出速度区间，
+            // 供「生成统计」展示均值、区间与最快/最慢
+            ttftSum: 0, ttftCount: 0, ttftMin: 0, ttftMax: 0,
+            speedMin: 0, speedMax: 0,
+            // 结束原因按请求计数：调用工具后会续跑下一轮，其余的即正常收尾
+            toolRounds: 0, normalRounds: 0
         };
     }
 
@@ -9086,7 +9116,16 @@
             requests: turnUsage.requests,
             elapsedMs: Math.max(0, Date.now() - (turnUsage.startedAt || Date.now())),
             firstTokenMs: turnUsage.firstTokenMs || 0,
-            outputMs: turnUsage.outputMs || 0
+            outputMs: turnUsage.outputMs || 0,
+            contextTokens: turnUsage.contextTokens || 0,
+            ttftSum: turnUsage.ttftSum || 0,
+            ttftCount: turnUsage.ttftCount || 0,
+            ttftMin: turnUsage.ttftMin || 0,
+            ttftMax: turnUsage.ttftMax || 0,
+            speedMin: turnUsage.speedMin || 0,
+            speedMax: turnUsage.speedMax || 0,
+            toolRounds: turnUsage.toolRounds || 0,
+            normalRounds: turnUsage.normalRounds || 0
         };
     }
 
@@ -13424,7 +13463,12 @@
         if (!wrapper || wrapper.querySelector('.msg-footer')) return;
         var footer = document.createElement('div');
         footer.className = 'msg-footer';
-        var usageHtml = formatContextUsageHtml(tokenCount);
+        // 上下文占用优先用本轮存档的「最后一次请求输入量」；
+        // 旧存档没有该字段时退回本轮输入合计（比按可见消息逐条累加更接近真实值），
+        // 再退回到调用方传入的估算值。
+        var contextTokens = (turnStats && turnStats.contextTokens) ||
+            (turnStats && turnStats.prompt) || tokenCount;
+        var usageHtml = formatContextUsageHtml(contextTokens);
         if (usageHtml) footer.innerHTML = usageHtml;
 
         if (turnStats && ((turnStats.prompt || 0) + (turnStats.completion || 0)) > 0) {
@@ -13496,6 +13540,17 @@
         var m = Math.floor(secs / 60);
         var r = Math.round(secs % 60);
         return m + 'm' + (r > 0 ? r + 's' : '');
+    }
+
+    /** 首字延迟要两位小数才看得出差异 */
+    function formatTurnSeconds(ms) {
+        var secs = Math.max(0, ms || 0) / 1000;
+        if (secs < 60) return secs.toFixed(2) + 's';
+        return formatTurnDuration(ms);
+    }
+
+    function formatTurnSpeed(tps) {
+        return (Math.round(tps * 10) / 10).toFixed(1) + ' tok/s';
     }
 
     /**
@@ -13575,27 +13630,53 @@
     }
 
     /**
-     * 用时的小框：Token 输出速度 + 首字延迟。
+     * 用时的小框：调用次数 / 总耗时 / 输出速度（最快最慢）/
+     * 首字延迟（均值与区间）/ 结束原因。
      * 速度 = 输出 Token / 纯输出时长（各次请求「首 token → 流结束」之和，
      * 不含工具执行的空档，否则工具循环会把速度严重拉低）。
+     * 最快/最慢与首字延迟区间按单次请求统计；旧消息没这些字段时退回首字延迟单值。
      */
     function turnSpeedTipHtml(s) {
         var completion = Math.max(0, s.completion || 0);
         var outputMs = Math.max(0, s.outputMs || 0);
-        var ttftMs = Math.max(0, s.firstTokenMs || 0);
         var tps = outputMs > 0 ? completion / (outputMs / 1000) : 0;
+        var requests = Math.max(0, s.requests || 0);
+        var elapsedMs = Math.max(0, s.elapsedMs || 0);
+        var ttftCount = Math.max(0, s.ttftCount || 0);
+        var ttftMs = Math.max(0, s.firstTokenMs || 0);
+        // 旧消息只存了本轮首个请求的首字延迟，没有逐请求统计时用单值兜底
+        var ttftAvg = ttftCount > 0 ? (s.ttftSum || 0) / ttftCount : ttftMs;
+        var ttftMin = ttftCount > 0 ? (s.ttftMin || 0) : ttftMs;
+        var ttftMax = ttftCount > 0 ? (s.ttftMax || 0) : ttftMs;
+        var hasTtft = ttftAvg > 0 || ttftMin > 0 || ttftMax > 0;
+        var toolRounds = Math.max(0, s.toolRounds || 0);
+        var normalRounds = Math.max(0, s.normalRounds || 0);
         var C = TURN_USAGE_COLORS;
 
-        function row(color, label, value) {
-            return '<div class="tu-row">' +
+        function row(color, label, value, sub) {
+            return '<div class="tu-row' + (sub ? ' is-sub' : '') + '">' +
                 (color ? '<i class="tu-dot" style="background:' + color + '"></i>' : '') +
                 '<span class="tu-label">' + escapeHtml(label) + '</span>' +
                 '<span class="tu-val">' + value + '</span></div>';
         }
 
         var html = '<div class="tu-head"><span>' + escapeHtml(t('turnSpeedTitle')) + '</span></div>';
-        html += row(C.output, t('turnSpeedLabel'), outputMs > 0 ? (Math.round(tps * 10) / 10).toFixed(1) + ' tok/s' : '—');
-        html += row(C.input, t('turnTtftLabel'), ttftMs > 0 ? formatTurnDuration(ttftMs) : '—');
+        html += row(null, t('turnRequestsLabel'), requests > 0 ? String(requests) : '—');
+        if (elapsedMs > 0) html += row(null, t('turnElapsedLabel'), formatTurnDuration(elapsedMs));
+        html += row(C.output, t('turnSpeedLabel'), outputMs > 0 ? formatTurnSpeed(tps) : '—');
+        if ((s.speedMax || 0) > 0) html += row(null, t('turnSpeedFastest'), formatTurnSpeed(s.speedMax), true);
+        if ((s.speedMin || 0) > 0) html += row(null, t('turnSpeedSlowest'), formatTurnSpeed(s.speedMin), true);
+        html += row(C.input, t('turnTtftAvgLabel'), ttftAvg > 0 ? formatTurnSeconds(ttftAvg) : '—');
+        if (hasTtft) {
+            html += row(null, t('turnTtftRangeLabel'),
+                formatTurnSeconds(ttftMin) + ' ~ ' + formatTurnSeconds(ttftMax), true);
+        }
+        if (toolRounds + normalRounds > 0) {
+            html += '<div class="tu-row tu-subhead"><span class="tu-label">' +
+                escapeHtml(t('turnEndReasonTitle')) + '</span></div>';
+            html += row(null, t('turnEndToolCalls'), String(toolRounds), true);
+            html += row(null, t('turnEndNormal'), String(normalRounds), true);
+        }
         return html;
     }
 
@@ -14272,13 +14353,41 @@
             if (finished) return;
             finished = true;
             stopStream();
+            var reqUsage = parseUsageNumbers(usageInfo, inputTokens);
             // 计时入账：输出时长按「首 token → 流结束」累计；首字延迟只记本轮第一次
             if (firstTokenAt) {
                 if (!turnUsage) resetTurnUsage();
-                turnUsage.outputMs = (turnUsage.outputMs || 0) + Math.max(0, Date.now() - firstTokenAt);
+                var reqOutputMs = Math.max(0, Date.now() - firstTokenAt);
+                var reqTtftMs = Math.max(0, firstTokenAt - reqStartedAt);
+                turnUsage.outputMs = (turnUsage.outputMs || 0) + reqOutputMs;
                 if (!turnUsage.firstTokenMs) {
                     turnUsage.firstTokenMs = Math.max(0, firstTokenAt - (turnUsage.startedAt || reqStartedAt));
                 }
+                // 逐请求统计：首字延迟的均值/区间，以及单次输出速度的最快/最慢
+                turnUsage.ttftSum = (turnUsage.ttftSum || 0) + reqTtftMs;
+                turnUsage.ttftCount = (turnUsage.ttftCount || 0) + 1;
+                turnUsage.ttftMin = turnUsage.ttftCount > 1
+                    ? Math.min(turnUsage.ttftMin || reqTtftMs, reqTtftMs)
+                    : reqTtftMs;
+                turnUsage.ttftMax = Math.max(turnUsage.ttftMax || 0, reqTtftMs);
+                // 单次速度优先用接口回报的输出量，没回报时按推理/正文估算兜底
+                var reqTokens = reqUsage.completion ||
+                    estimateTokens(fullReasoning + fullContent);
+                if (reqOutputMs > 0 && reqTokens > 0) {
+                    var reqTps = reqTokens / (reqOutputMs / 1000);
+                    turnUsage.speedMin = turnUsage.speedMin > 0 ? Math.min(turnUsage.speedMin, reqTps) : reqTps;
+                    turnUsage.speedMax = Math.max(turnUsage.speedMax || 0, reqTps);
+                }
+            }
+            // 结束原因按请求计数：带工具调用的请求会续跑下一轮，其余即正常收尾
+            if (!turnUsage) resetTurnUsage();
+            // 上下文占用取最后一次请求的输入量：工具循环会让上下文逐轮增长，
+            // 用累计的 prompt（本轮输入合计）会把多轮请求重复相加，数值虚高
+            turnUsage.contextTokens = reqUsage.prompt || inputTokens || 0;
+            if (hasToolCall && Object.keys(toolCallsAccum).length > 0) {
+                turnUsage.toolRounds = (turnUsage.toolRounds || 0) + 1;
+            } else {
+                turnUsage.normalRounds = (turnUsage.normalRounds || 0) + 1;
             }
             recordUsage(usageInfo, inputTokens);
             accumulateTurnUsage(usageInfo, inputTokens, fullReasoning, fullContent);
@@ -14825,6 +14934,9 @@
                         break;
                     }
                 }
+                // 工程上下文是构建完消息后才注入的，上面的 tokenCount 没算它；
+                // 这里重算一次，避免上下文显示和 max_tokens 预算少算一大块
+                currentRequestTokens = estimateMessagesTokens(apiMessages);
             }
 
             var typingEl = document.getElementById('typingIndicator');

@@ -512,6 +512,29 @@
         color: var(--text-dim); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       }
       .ai-chip:hover { color: var(--text); border-color: var(--border-strong); }
+      /* 模型切换菜单：点击顶部徽标展开，直接选择当前使用的模型 */
+      .ai-model-menu {
+        position: absolute; top: 44px; right: 8px; width: 258px; max-height: 330px;
+        overflow-y: auto; padding: 5px; z-index: 31;
+        background: var(--panel); border: 1px solid var(--border-strong);
+        border-radius: 8px; box-shadow: var(--shadow-pop);
+        display: none; flex-direction: column; gap: 1px;
+      }
+      .ai-model-menu.open { display: flex; }
+      .ai-model-item {
+        display: flex; align-items: center; gap: 8px; width: 100%;
+        padding: 7px 8px; border-radius: 5px; text-align: left;
+        font-size: 12px; color: var(--text);
+      }
+      .ai-model-item:hover { background: var(--panel-2); color: var(--text); }
+      .ai-model-item.active { background: var(--accent-soft); }
+      .ai-model-item .m-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .ai-model-item .m-provider { flex-shrink: 0; color: var(--text-dim); font-size: 10.5px; }
+      .ai-model-item .m-check { flex-shrink: 0; width: 12px; color: var(--accent); font-size: 11px; }
+      .ai-model-sep { height: 1px; background: var(--border); margin: 4px 2px; }
+      .ai-model-manage { color: var(--text-dim); font-size: 11.5px; }
+      .ai-model-manage:hover { color: var(--text); }
+      .ai-model-empty { padding: 10px 8px; color: var(--text-dim); font-size: 11.5px; line-height: 1.6; }
       .ai-icon-btn {
         width: 24px; height: 24px; border-radius: 5px; flex-shrink: 0;
         display: flex; align-items: center; justify-content: center; color: var(--text-dim);
@@ -689,7 +712,7 @@
               <svg viewBox="0 0 24 24"><path d="M12 2a1 1 0 0 1 .95.68l1.7 4.67 4.67 1.7a1 1 0 0 1 0 1.9l-4.67 1.7-1.7 4.67a1 1 0 0 1-1.9 0l-1.7-4.67-4.67-1.7a1 1 0 0 1 0-1.9l4.67-1.7 1.7-4.67A1 1 0 0 1 12 2z"/></svg>
               <span>AI 助手</span>
             </span>
-            <button class="ai-chip" id="ai-model-chip" title="在设置中配置 AI 模型与 API Key">未配置模型</button>
+            <button class="ai-chip" id="ai-model-chip" title="切换 AI 模型">未配置模型</button>
             <button class="ai-icon-btn" id="ai-settings-btn" title="打开 AI 模型设置">
               <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.3a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.7 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87V9c.14.6.7 1.02 1.56 1.02H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15z"/></svg>
             </button>
@@ -700,6 +723,7 @@
               <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>
             </button>
           </div>
+          <div class="ai-model-menu" id="ai-model-menu"></div>
           <div class="ai-messages" id="ai-messages"></div>
           <div class="ai-inputbar">
             <textarea id="ai-input" rows="1" spellcheck="false" placeholder="描述你想怎么修改图片…"></textarea>
@@ -4151,7 +4175,8 @@
       }
 
       // ---------- 18c. AI 助手 ----------
-      // 模型与 API Key 来自「设置 → AI 模型」（与 AI 助手 / SOLO / 扩展编辑器共用）。
+      // 模型与 API Key 来自「设置 → AI 模型」（与 AI 助手 / SOLO / 扩展编辑器共用），
+      // 面板顶部徽标可直接切换当前使用的模型，无需跳转设置。
       // 工具调用采用文本协议而不是原生 function calling：三家 API 格式
       // （OpenAI / Anthropic / Ollama）都能用，不依赖模型是否声明 tools 能力。
       var AI_PROVIDERS = {
@@ -4165,6 +4190,11 @@
         anthropic: { endpoint: 'https://api.anthropic.com/v1/messages', apiFormat: 'anthropic', defaultModel: 'claude-sonnet-5' },
         ollama: { endpoint: 'http://localhost:11434/api/chat', apiFormat: 'ollama', defaultModel: 'llama3.3' },
         custom: { isCustom: true }
+      };
+      var AI_PROVIDER_LABELS = {
+        openai: 'OpenAI', deepseek: 'DeepSeek', glm: '智谱 GLM', kimi: 'Kimi',
+        gemini: 'Gemini', huaweipangu: '华为盘古', qwen: '通义千问',
+        anthropic: 'Anthropic', ollama: 'Ollama', custom: '自定义'
       };
       var AI_TOOL_LABELS = {
         create_document: IS_ZH ? '新建文档' : 'New document',
@@ -4212,15 +4242,101 @@
         var cfg = ai.cfg;
         if (!cfg) {
           aiEls.chip.textContent = IS_ZH ? '未配置模型' : 'No model';
-          aiEls.chip.title = IS_ZH ? '在设置中配置 AI 模型与 API Key' : 'Configure a model and API key in Settings';
-          return;
+          aiEls.chip.title = IS_ZH ? '点击选择或配置 AI 模型' : 'Click to select or configure a model';
+        } else {
+          var provider = AI_PROVIDERS[cfg.provider] || {};
+          var model = provider.isCustom
+            ? (cfg.customModelId || cfg.model)
+            : (cfg.model || provider.defaultModel || '');
+          aiEls.chip.textContent = cfg.name || model || cfg.provider || 'Model';
+          aiEls.chip.title = (IS_ZH ? '点击切换模型' : 'Click to switch model') +
+            ' · ' + (cfg.provider || '') + (model ? ' · ' + model : '');
         }
+        if (aiEls.menu && aiEls.menu.classList.contains('open')) aiRenderModelMenu();
+      }
+      // 顶部徽标菜单里的模型名：优先显示模型 ID，其次配置名 / 渠道名
+      function aiModelLabel (cfg) {
         var provider = AI_PROVIDERS[cfg.provider] || {};
         var model = provider.isCustom
           ? (cfg.customModelId || cfg.model)
           : (cfg.model || provider.defaultModel || '');
-        aiEls.chip.textContent = cfg.name || model || cfg.provider || 'Model';
-        aiEls.chip.title = (cfg.provider || '') + (model ? ' · ' + model : '');
+        return model || cfg.name || AI_PROVIDER_LABELS[cfg.provider] || cfg.provider || 'Model';
+      }
+      function aiProviderLabel (cfg) {
+        var provider = AI_PROVIDERS[cfg.provider] || {};
+        if (provider.isCustom || cfg.customEndpoint) {
+          var host = String(cfg.customEndpoint || '').replace(/^https?:\/\//i, '').split('/')[0];
+          return host || AI_PROVIDER_LABELS[cfg.provider] || (IS_ZH ? '自定义' : 'Custom');
+        }
+        return AI_PROVIDER_LABELS[cfg.provider] || cfg.provider || '';
+      }
+      function aiRenderModelMenu () {
+        var menu = aiEls.menu;
+        if (!menu) return;
+        menu.innerHTML = '';
+        if (!ai.configs.length) {
+          var empty = document.createElement('div');
+          empty.className = 'ai-model-empty';
+          empty.textContent = IS_ZH
+            ? '还没有模型配置。到「设置 → AI 模型」添加模型与 API Key 后，即可在这里直接切换。'
+            : 'No model configs yet. Add a model and API key in Settings → AI Models, then switch here.';
+          menu.appendChild(empty);
+        } else {
+          ai.configs.forEach(function (cfg) {
+            var item = document.createElement('button');
+            item.type = 'button';
+            item.className = 'ai-model-item' + (cfg.id === ai.activeId ? ' active' : '');
+            var check = document.createElement('span');
+            check.className = 'm-check';
+            check.textContent = cfg.id === ai.activeId ? '✓' : '';
+            var name = document.createElement('span');
+            name.className = 'm-name';
+            name.textContent = aiModelLabel(cfg);
+            var channel = document.createElement('span');
+            channel.className = 'm-provider';
+            channel.textContent = aiProviderLabel(cfg);
+            item.appendChild(check);
+            item.appendChild(name);
+            item.appendChild(channel);
+            item.title = aiModelLabel(cfg) + (cfg.name ? ' · ' + cfg.name : '') + '\n' + aiProviderLabel(cfg);
+            item.addEventListener('click', function () { aiSelectConfig(cfg.id); });
+            menu.appendChild(item);
+          });
+        }
+        var sep = document.createElement('div');
+        sep.className = 'ai-model-sep';
+        menu.appendChild(sep);
+        var manage = document.createElement('button');
+        manage.type = 'button';
+        manage.className = 'ai-model-item ai-model-manage';
+        manage.textContent = IS_ZH ? '管理模型与 API Key…' : 'Manage models & API keys…';
+        manage.addEventListener('click', function () {
+          aiToggleModelMenu(false);
+          aiOpenSettings();
+        });
+        menu.appendChild(manage);
+      }
+      function aiToggleModelMenu (open) {
+        if (!aiEls.menu) return;
+        var willOpen = open === undefined ? !aiEls.menu.classList.contains('open') : !!open;
+        if (willOpen) aiRenderModelMenu();
+        aiEls.menu.classList.toggle('open', willOpen);
+      }
+      // 在面板内直接切换激活模型，并写回统一配置存储（其他窗口同步）
+      function aiSelectConfig (id) {
+        if (!id) return;
+        aiToggleModelMenu(false);
+        if (id === ai.activeId) return;
+        ai.activeId = id;
+        ai.cfg = aiActiveConfig();
+        aiUpdateChip();
+        if (typeof IPC.saveAiModelConfigs === 'function') {
+          Promise.resolve(IPC.saveAiModelConfigs({ activeId: id })).then(function (payload) {
+            if (payload && Array.isArray(payload.configs)) aiRefreshConfigs(payload);
+          }, function () {
+            toast(IS_ZH ? '切换模型失败，请稍后重试' : 'Failed to switch model');
+          });
+        }
       }
       function aiOpenSettings () {
         if (typeof IPC.openDesktopSettings === 'function') {
@@ -5317,8 +5433,8 @@
           '<div class="ai-welcome-icon"><svg viewBox="0 0 24 24"><path d="M12 2a1 1 0 0 1 .95.68l1.7 4.67 4.67 1.7a1 1 0 0 1 0 1.9l-4.67 1.7-1.7 4.67a1 1 0 0 1-1.9 0l-1.7-4.67-4.67-1.7a1 1 0 0 1 0-1.9l4.67-1.7 1.7-4.67A1 1 0 0 1 12 2zm7 12a.9.9 0 0 1 .86.61l.85 2.34 2.34.85a.9.9 0 0 1 0 1.71l-2.34.85-.85 2.34a.9.9 0 0 1-1.71 0l-.85-2.34-2.34-.85a.9.9 0 0 1 0-1.71l2.34-.85.85-2.34A.9.9 0 0 1 19 14z"/></svg></div>' +
           '<div class="ai-welcome-title">' + (IS_ZH ? 'AI 图片编辑' : 'AI Image Editing') + '</div>' +
           '<div class="ai-welcome-desc">' + (IS_ZH
-            ? '告诉我你想怎么改，我会直接调用编辑工具：添加形状/文字、绘制、擦除、删除图层、调整颜色与图层顺序。模型与 API Key 使用「设置 → AI 模型」中的配置。'
-            : 'Tell me what to change and I will call editing tools directly: add shapes/text, draw, erase, delete layers, adjust colors and layer order. The model and API key come from Settings → AI Models.') + '</div>';
+            ? '告诉我你想怎么改，我会直接调用编辑工具：添加形状/文字、绘制、擦除、删除图层、调整颜色与图层顺序。点击右上角模型名可随时切换模型。'
+            : 'Tell me what to change and I will call editing tools directly: add shapes/text, draw, erase, delete layers, adjust colors and layer order. Click the model name at the top right to switch models.') + '</div>';
         var actions = document.createElement('div');
         actions.className = 'ai-welcome-actions';
         var prompts = IS_ZH
@@ -5358,8 +5474,8 @@
         if (xform) commitTransform();
         var target = aiResolveTarget();
         if (!target) {
-          toast(IS_ZH ? '请先在设置中配置 AI 模型与 API Key' : 'Configure a model and API key in Settings first');
-          aiOpenSettings();
+          toast(IS_ZH ? '请先选择或配置 AI 模型' : 'Select or configure an AI model first');
+          aiToggleModelMenu(true);
           return;
         }
         if (target.apiFormat !== 'ollama' && !target.apiKey) {
@@ -5489,6 +5605,7 @@
         aiEls.sendIcon = $('ai-send-icon');
         aiEls.stopIcon = $('ai-stop-icon');
         aiEls.chip = $('ai-model-chip');
+        aiEls.menu = $('ai-model-menu');
         if (!aiEls.drawer) return;
         if (!IS_ZH) {
           aiEls.input.placeholder = 'Describe how to edit the image…';
@@ -5497,8 +5614,14 @@
         $('btn-ai').addEventListener('click', function () { aiTogglePanel(); });
         $('ai-close-btn').addEventListener('click', function () { aiTogglePanel(false); });
         $('ai-clear-btn').addEventListener('click', aiClearChat);
-        aiEls.chip.addEventListener('click', aiOpenSettings);
+        aiEls.chip.addEventListener('click', function () { aiToggleModelMenu(); });
         $('ai-settings-btn').addEventListener('click', aiOpenSettings);
+        // 点击面板其他区域时收起模型菜单
+        document.addEventListener('click', function (e) {
+          if (!aiEls.menu || !aiEls.menu.classList.contains('open')) return;
+          if (aiEls.menu.contains(e.target) || aiEls.chip.contains(e.target)) return;
+          aiToggleModelMenu(false);
+        });
         aiEls.send.addEventListener('click', function () {
           if (ai.busy) { if (ai.abort) ai.abort.abort(); return; }
           aiSendMessage(aiEls.input.value);
