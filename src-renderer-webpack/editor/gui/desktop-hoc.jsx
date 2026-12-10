@@ -20,6 +20,7 @@ import {
   setUsername,
   setProjectError
 } from 'scratch-gui/src/reducers/tw';
+import {setProjectUnchanged} from 'scratch-gui/src/reducers/project-changed';
 import {
   setViewOnly,
   setFullScreen
@@ -319,6 +320,10 @@ const handleClickProjectAnalysis = () => {
 
 const handleClickMobilePreview = () => {
   EditorPreload.openMobilePreview();
+};
+
+const handleClickHandoff = () => {
+  EditorPreload.openHandoff();
 };
 
 const handleClickSourceCode = () => {
@@ -3071,6 +3076,33 @@ const DesktopHOC = function (WrappedComponent) {
           name: this.state.title,
           data: buffer
         })));
+
+      // 接续（多设备协同）：主进程在开二维码会话前先问工程状态，必要时让这里保存
+      if (typeof EditorPreload.onHandoffQuerySaveState === 'function') {
+        EditorPreload.onHandoffQuerySaveState((data) => {
+          EditorPreload.sendHandoffSaveState({
+            requestId: data && data.requestId,
+            changed: !!this.props.projectChanged,
+            hasFile: !!this.props.fileHandle,
+            readOnly: !!this.props.isViewOnly,
+            name: this.state.title || ''
+          });
+        });
+      }
+      if (typeof EditorPreload.onHandoffSaveProject === 'function') {
+        EditorPreload.onHandoffSaveProject(async (data) => {
+          let result;
+          try {
+            result = await this.saveProjectForHandoff();
+          } catch (error) {
+            result = {success: false, error: String((error && error.message) || error)};
+          }
+          EditorPreload.sendHandoffSaveProjectResult({
+            requestId: data && data.requestId,
+            ...result
+          });
+        });
+      }
 
       // TurboWarp 1.17.1: 运行时被销毁（切换/关闭工程）时丢弃该工程已获得的
       // 剪贴板读取与通知授权，避免上一个工程的授权泄漏给下一个工程。
@@ -7006,6 +7038,42 @@ const DesktopHOC = function (WrappedComponent) {
         title: newTitle
       });
     }
+    /**
+     * 接续前的强制保存：把当前工程写回关联文件（没有关联文件时走另存为）。
+     * 与菜单栏「保存到电脑」同一套落盘通道（WrappedFileHandle → 主进程原子写），
+     * 区别只是这里直接用整包 arraybuffer，省掉流式管道。
+     * @returns {Promise<{success: boolean, cancelled?: boolean, readOnly?: boolean, error?: string, name?: string}>}
+     */
+    async saveProjectForHandoff () {
+      if (this.props.isViewOnly) {
+        // 只读工程没有可保存的内容，直接放行
+        return {success: true, readOnly: true};
+      }
+      let handle = this.props.fileHandle;
+      if (!handle) {
+        const suggested = `${(this.state.title || 'project').substring(0, 100)}.sb3`;
+        const picked = await EditorPreload.showSaveFilePicker(suggested);
+        if (!picked) {
+          return {success: false, cancelled: true};
+        }
+        handle = new WrappedFileHandle(picked.id, picked.name);
+      }
+      // .np1 是未压缩工程，必须按 np1 序列化，否则写进去的是 sb3 内容
+      const isNp1 = handle.name && handle.name.toLowerCase().endsWith('.np1');
+      const buffer = isNp1 ?
+        await this.props.vm.saveProjectNp1('arraybuffer') :
+        await this.props.vm.saveProjectSb3('arraybuffer');
+      const writable = await handle.createWritable();
+      await writable.write(new Uint8Array(buffer));
+      await writable.close();
+      if (this.props.fileHandle !== handle) {
+        this.props.onSetFileHandle(handle);
+        const title = String(handle.name || '').replace(/\.[^.]+$/, '');
+        if (title) this.handleUpdateProjectTitle(title);
+      }
+      this.props.onProjectUnchanged();
+      return {success: true, name: handle.name};
+    }
     handleRuntimeDisposed () {
       if (typeof EditorPreload !== 'undefined' && EditorPreload.dropPermissions) {
         EditorPreload.dropPermissions();
@@ -7265,6 +7333,7 @@ const DesktopHOC = function (WrappedComponent) {
           onClickTodoList={handleClickTodoList}
           onClickProjectAnalysis={handleClickProjectAnalysis}
           onClickMobilePreview={handleClickMobilePreview}
+          onClickHandoff={handleClickHandoff}
           onClickDetachStage={isStageDetached ? handleReattachStage : () => handleDetachStage(this.props.vm)}
           onClickCollaborationHost={handleClickCollaborationHost}
           onClickCollaborationJoin={handleClickCollaborationJoin}
@@ -7340,6 +7409,7 @@ const DesktopHOC = function (WrappedComponent) {
     },
     onRequestNewProject: () => dispatch(requestNewProject(false)),
     onSetFileHandle: fileHandle => dispatch(setFileHandle(fileHandle)),
+    onProjectUnchanged: () => dispatch(setProjectUnchanged()),
     onSetReduxUsername: username => dispatch(setUsername(username)),
     onSetViewOnly: isViewOnly => dispatch(setViewOnly(isViewOnly)),
     onSetFullScreen: isFullScreen => dispatch(setFullScreen(isFullScreen)),

@@ -162,10 +162,16 @@ class DesktopSettingsWindow extends AbstractWindow {
       if (typeof compact !== 'boolean') {
         return;
       }
+      // 先取旧状态下的有效高度：compact 开启后读取会被强制为窄档，
+      // 需要旧值判断是否要补发 toolbar-height-changed 广播。
+      const previousToolbarHeight = settings.toolbarHeight;
       settings.compactWindowStyle = compact;
+      // 关闭时设置页仍停留在窄档选择上（紧凑样式期间高度被锁定），
+      // 把该值落盘，避免设置页显示与实际应用高度不一致。
+      if (!compact) settings.toolbarHeight = 'narrow';
       await settings.save();
       const EditorWindow = require('./editor');
-      if (compact && settings.toolbarHeight !== 'narrow') {
+      if (compact && previousToolbarHeight !== 'narrow') {
         settings.toolbarHeight = 'narrow';
         await settings.save();
         for (const editorWindow of AbstractWindow.getWindowsByClass(EditorWindow)) {

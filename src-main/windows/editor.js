@@ -971,6 +971,13 @@ class EditorWindow extends ProjectRunningWindow {
       MobilePreviewWindow.show(this);
     });
 
+    // 编辑器「更多 → 接续」：把当前项目发送到手机
+    this.ipc.handle('open-handoff', () => {
+      // Imported late due to circular dependencies
+      const HandoffWindow = require('./handoff');
+      HandoffWindow.showSend(this);
+    });
+
     // NeoWarp: 扩展库「我的扩展」右键「编辑」——解码扩展代码送入扩展编辑器
     this.ipc.handle('open-extension-in-editor', async (event, payload) => {
       const {id, name, url} = payload || {};

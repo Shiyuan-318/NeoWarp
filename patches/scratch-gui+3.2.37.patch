@@ -375,10 +375,10 @@ index 373c365..c0b3822 100644
 +    cursor: text;
 +}
 diff --git a/node_modules/scratch-gui/src/components/gui/gui.jsx b/node_modules/scratch-gui/src/components/gui/gui.jsx
-index 30f8336..cfbcfa3 100644
+index 30f8336..6f3e89a 100644
 --- a/node_modules/scratch-gui/src/components/gui/gui.jsx
 +++ b/node_modules/scratch-gui/src/components/gui/gui.jsx
-@@ -118,10 +118,26 @@ const GUIComponent = props => {
+@@ -118,10 +118,27 @@ const GUIComponent = props => {
          onClickAbout,
          onClickAccountNav,
          onCloseAccountNav,
@@ -386,6 +386,7 @@ index 30f8336..cfbcfa3 100644
 +        onClickTodoList,
 +        onClickProjectAnalysis,
 +        onClickMobilePreview,
++        onClickHandoff,
 +        onClickDetachStage,
 +        onClickCollaborationHost,
 +        onClickCollaborationJoin,
@@ -405,7 +406,7 @@ index 30f8336..cfbcfa3 100644
          onLogOut,
          onOpenRegistration,
          onToggleLoginOpen,
-@@ -312,9 +328,22 @@ const GUIComponent = props => {
+@@ -312,9 +329,23 @@ const GUIComponent = props => {
                      onClickAbout={onClickAbout}
                      onClickAccountNav={onClickAccountNav}
                      onClickAddonSettings={onClickAddonSettings}
@@ -413,6 +414,7 @@ index 30f8336..cfbcfa3 100644
 +                    onClickTodoList={onClickTodoList}
 +                    onClickProjectAnalysis={onClickProjectAnalysis}
 +                    onClickMobilePreview={onClickMobilePreview}
++                    onClickHandoff={onClickHandoff}
 +                    onClickDetachStage={onClickDetachStage}
 +                    onClickCollaborationHost={onClickCollaborationHost}
 +                    onClickCollaborationJoin={onClickCollaborationJoin}
@@ -428,7 +430,7 @@ index 30f8336..cfbcfa3 100644
                      onClickLogo={onClickLogo}
                      onCloseAccountNav={onCloseAccountNav}
                      onLogOut={onLogOut}
-@@ -331,7 +360,12 @@ const GUIComponent = props => {
+@@ -331,7 +362,12 @@ const GUIComponent = props => {
                              <Tabs
                                  forceRenderTabPanel
                                  className={tabClassNames.tabs}
@@ -442,7 +444,7 @@ index 30f8336..cfbcfa3 100644
                                  selectedTabClassName={tabClassNames.tabSelected}
                                  selectedTabPanelClassName={tabClassNames.tabPanelSelected}
                                  onSelect={onActivateTab}
-@@ -384,6 +418,24 @@ const GUIComponent = props => {
+@@ -384,6 +420,24 @@ const GUIComponent = props => {
                                              id="gui.gui.soundsTab"
                                          />
                                      </Tab>
@@ -467,7 +469,7 @@ index 30f8336..cfbcfa3 100644
                                  </TabList>
                                  <TabPanel className={tabClassNames.tabPanel}>
                                      <Box className={styles.blocksWrapper}>
-@@ -426,6 +478,13 @@ const GUIComponent = props => {
+@@ -426,6 +480,13 @@ const GUIComponent = props => {
                                  <TabPanel className={tabClassNames.tabPanel}>
                                      {soundsTabVisible ? <SoundTab vm={vm} /> : null}
                                  </TabPanel>
@@ -481,7 +483,7 @@ index 30f8336..cfbcfa3 100644
                              </Tabs>
                              {backpackVisible ? (
                                  <Backpack host={backpackHost} />
-@@ -505,6 +564,11 @@ GUIComponent.propTypes = {
+@@ -505,6 +566,11 @@ GUIComponent.propTypes = {
      onClickDesktopSettings: PropTypes.func,
      onClickNewWindow: PropTypes.func,
      onClickPackager: PropTypes.func,
@@ -12339,7 +12341,7 @@ index 444e77c..d3eaac0 100644
      opacity: 0.5;
  }
 diff --git a/node_modules/scratch-gui/src/components/menu-bar/menu-bar.jsx b/node_modules/scratch-gui/src/components/menu-bar/menu-bar.jsx
-index 6caddb5..c72b6e6 100644
+index 6caddb5..d7fbdbb 100644
 --- a/node_modules/scratch-gui/src/components/menu-bar/menu-bar.jsx
 +++ b/node_modules/scratch-gui/src/components/menu-bar/menu-bar.jsx
 @@ -94,6 +94,7 @@ import aboutIcon from './icon--about.svg';
@@ -12365,7 +12367,7 @@ index 6caddb5..c72b6e6 100644
              'handleClickDesktopSettings',
              'handleClickRestorePoints',
              'handleClickSeeCommunity',
-@@ -227,14 +230,81 @@ class MenuBar extends React.Component {
+@@ -227,14 +230,82 @@ class MenuBar extends React.Component {
              'handleKeyPress',
              'handleRestoreOption',
              'getSaveToComputerHandler',
@@ -12373,6 +12375,7 @@ index 6caddb5..c72b6e6 100644
 +            'restoreOptionMessage',
 +            'handleOpenMoreMenu',
 +            'handleMobilePreview',
++            'handleHandoff',
 +            'handleCloseMoreMenu',
 +            'handleProjectAnalysis',
 +            'handleTodoList',
@@ -12448,7 +12451,7 @@ index 6caddb5..c72b6e6 100644
      }
      handleClickNew () {
          // if the project is dirty, and user owns the project, we will autosave.
-@@ -271,6 +341,10 @@ class MenuBar extends React.Component {
+@@ -271,6 +342,10 @@ class MenuBar extends React.Component {
          this.props.onClickPackager();
          this.props.onRequestCloseFile();
      }
@@ -12459,7 +12462,7 @@ index 6caddb5..c72b6e6 100644
      handleClickDesktopSettings () {
          this.props.onClickDesktopSettings();
          this.props.onRequestCloseSettings();
-@@ -338,7 +412,7 @@ class MenuBar extends React.Component {
+@@ -338,7 +413,7 @@ class MenuBar extends React.Component {
      }
      handleKeyPress (event) {
          const modifier = bowser.mac ? event.metaKey : event.ctrlKey;
@@ -12468,7 +12471,7 @@ index 6caddb5..c72b6e6 100644
              if (event.key.toLowerCase() === 's') {
                  this.props.handleSaveProject();
                  event.preventDefault();    
-@@ -387,9 +461,82 @@ class MenuBar extends React.Component {
+@@ -387,9 +462,88 @@ class MenuBar extends React.Component {
          }
          }
      }
@@ -12500,6 +12503,12 @@ index 6caddb5..c72b6e6 100644
 +        this.handleCloseMoreMenu();
 +        if (this.props.onClickMobilePreview) {
 +            this.props.onClickMobilePreview();
++        }
++    }
++    handleHandoff () {
++        this.handleCloseMoreMenu();
++        if (this.props.onClickHandoff) {
++            this.props.onClickHandoff();
 +        }
 +    }
 +    handleOpenCollabMenu () {
@@ -12551,7 +12560,7 @@ index 6caddb5..c72b6e6 100644
      buildAboutMenu (onClickAbout) {
          if (!onClickAbout) {
              // hide the button
-@@ -492,6 +639,42 @@ class MenuBar extends React.Component {
+@@ -492,6 +646,42 @@ class MenuBar extends React.Component {
              >
                  <div className={styles.mainMenu}>
                      <div className={styles.fileGroup}>
@@ -12594,7 +12603,7 @@ index 6caddb5..c72b6e6 100644
                          {this.props.errors.length > 0 && <div>
                              <MenuLabel
                                  open={this.props.errorsMenuOpen}
-@@ -505,6 +688,7 @@ class MenuBar extends React.Component {
+@@ -505,6 +695,7 @@ class MenuBar extends React.Component {
                                      height={20}
                                  />
                                  <img
@@ -12602,7 +12611,7 @@ index 6caddb5..c72b6e6 100644
                                      src={dropdownCaret}
                                      draggable={false}
                                      width={8}
-@@ -561,7 +745,7 @@ class MenuBar extends React.Component {
+@@ -561,7 +752,7 @@ class MenuBar extends React.Component {
                              onRequestOpen={this.props.onClickSettings}
                              settingsMenuOpen={this.props.settingsMenuOpen}
                          />)}
@@ -12611,7 +12620,7 @@ index 6caddb5..c72b6e6 100644
                              <MenuLabel
                                  open={this.props.fileMenuOpen}
                                  onOpen={this.props.onClickFile}
-@@ -581,6 +765,7 @@ class MenuBar extends React.Component {
+@@ -581,6 +772,7 @@ class MenuBar extends React.Component {
                                      />
                                  </span>
                                  <img
@@ -12619,7 +12628,7 @@ index 6caddb5..c72b6e6 100644
                                      src={dropdownCaret}
                                      draggable={false}
                                      width={8}
-@@ -637,6 +822,7 @@ class MenuBar extends React.Component {
+@@ -637,6 +829,7 @@ class MenuBar extends React.Component {
                                          </MenuItem>
                                          <SB3Downloader
                                              showSaveFilePicker={this.props.showSaveFilePicker}
@@ -12627,7 +12636,7 @@ index 6caddb5..c72b6e6 100644
                                          >
                                              {(_className, downloadProject, extended) => (
                                                  <React.Fragment>
-@@ -665,6 +851,16 @@ class MenuBar extends React.Component {
+@@ -665,6 +858,16 @@ class MenuBar extends React.Component {
                                                                      id="tw.saveAs"
                                                                  />
                                                              </MenuItem>
@@ -12644,7 +12653,7 @@ index 6caddb5..c72b6e6 100644
                                                          </React.Fragment>
                                                      )}
                                                      {notScratchDesktop() && (
-@@ -691,6 +887,19 @@ class MenuBar extends React.Component {
+@@ -691,6 +894,19 @@ class MenuBar extends React.Component {
                                              )}
                                          </SB3Downloader>
                                      </MenuSection>
@@ -12664,7 +12673,7 @@ index 6caddb5..c72b6e6 100644
                                      {this.props.onClickPackager && (
                                          <MenuSection>
                                              <MenuItem
-@@ -736,6 +945,7 @@ class MenuBar extends React.Component {
+@@ -736,6 +952,7 @@ class MenuBar extends React.Component {
                                  />
                              </span>
                              <img
@@ -12672,7 +12681,7 @@ index 6caddb5..c72b6e6 100644
                                  src={dropdownCaret}
                                  draggable={false}
                                  width={8}
-@@ -925,6 +1135,79 @@ class MenuBar extends React.Component {
+@@ -925,6 +1142,82 @@ class MenuBar extends React.Component {
                                  </span>
                              </div>
                          )}
@@ -12732,6 +12741,9 @@ index 6caddb5..c72b6e6 100644
 +                                    <MenuItem onClick={this.handleMobilePreview}>
 +                                        手机预览
 +                                    </MenuItem>
++                                    <MenuItem onClick={this.handleHandoff}>
++                                        接续
++                                    </MenuItem>
 +                                    {this.props.collaborationState && this.props.collaborationState.isCollaborating ? (
 +                                        <MenuItem onClick={this.handleEndOrLeaveCollaboration}>
 +                                            {this.props.collaborationState.role === 'host' ? '结束协作' : '退出协作'}
@@ -12752,7 +12764,7 @@ index 6caddb5..c72b6e6 100644
                      </div>
  
                      <Divider className={styles.divider} />
-@@ -1011,27 +1294,24 @@ class MenuBar extends React.Component {
+@@ -1011,27 +1304,24 @@ class MenuBar extends React.Component {
                              />
                          ) : []))}
                      </div>
@@ -12798,7 +12810,7 @@ index 6caddb5..c72b6e6 100644
                  </div>
  
                  <div className={styles.accountInfoGroup}>
-@@ -1068,6 +1348,7 @@ MenuBar.propTypes = {
+@@ -1068,6 +1358,7 @@ MenuBar.propTypes = {
      canCreateNew: PropTypes.bool,
      canEditTitle: PropTypes.bool,
      canManageFiles: PropTypes.bool,
@@ -12806,7 +12818,7 @@ index 6caddb5..c72b6e6 100644
      canRemix: PropTypes.bool,
      canSave: PropTypes.bool,
      canShare: PropTypes.bool,
-@@ -1114,6 +1395,7 @@ MenuBar.propTypes = {
+@@ -1114,6 +1405,7 @@ MenuBar.propTypes = {
      onClickAddonSettings: PropTypes.func,
      onClickDesktopSettings: PropTypes.func,
      onClickPackager: PropTypes.func,
@@ -12814,12 +12826,13 @@ index 6caddb5..c72b6e6 100644
      onClickRestorePoints: PropTypes.func,
      onClickEdit: PropTypes.func,
      onClickFile: PropTypes.func,
-@@ -1126,6 +1408,19 @@ MenuBar.propTypes = {
+@@ -1126,6 +1418,20 @@ MenuBar.propTypes = {
      onClickSaveAsCopy: PropTypes.func,
      onClickSettings: PropTypes.func,
      onClickSettingsModal: PropTypes.func,
 +    onClickAI: PropTypes.func,
 +    onClickMobilePreview: PropTypes.func,
++    onClickHandoff: PropTypes.func,
 +    onClickCollaborationHost: PropTypes.func,
 +    onClickCollaborationJoin: PropTypes.func,
 +    onClickCollaborationChat: PropTypes.func,
@@ -12834,7 +12847,7 @@ index 6caddb5..c72b6e6 100644
      onLogOut: PropTypes.func,
      onOpenRegistration: PropTypes.func,
      onOpenTipLibrary: PropTypes.func,
-@@ -1175,6 +1470,7 @@ const mapStateToProps = (state, ownProps) => {
+@@ -1175,6 +1481,7 @@ const mapStateToProps = (state, ownProps) => {
          errors: state.scratchGui.tw.compileErrors,
          errorsMenuOpen: errorsMenuOpen(state),
          isPlayerOnly: state.scratchGui.mode.isPlayerOnly,

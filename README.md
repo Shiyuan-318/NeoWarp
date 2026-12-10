@@ -8,7 +8,7 @@
 
 **基于 [TurboWarp Desktop](https://github.com/TurboWarp/desktop) 二次开发的全功能 Scratch 编辑器**
 
-在保留 TurboWarp 高性能编译器与扩展生态的基础上，加入了 AI 编程助手、多人协作、手机编程、全套效率工具，以及更现代的视觉体验。
+在保留 TurboWarp 高性能编译器与扩展生态的基础上，加入了 AI 编程助手、多人协作、手机编程、多设备接续、全套效率工具，以及更现代的视觉体验。
 
 ![License](https://img.shields.io/badge/License-GPL--3.0-blue)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
@@ -29,6 +29,7 @@
 - 需要离线编写、运行 Scratch 项目的用户
 - 希望用 AI 辅助编写和修改积木脚本的创作者
 - 需要多设备、多人协同创作的小团队与课堂
+- 需要在手机与电脑之间快速接续项目、把作品发到手机试玩的用户
 - 对编辑器视觉与交互有更高要求的使用者
 
 ---
@@ -46,7 +47,7 @@
 - **内置联网搜索**：DuckDuckGo / Bing / Wikipedia 多源聚合
 - **从 URL 添加素材**：直接通过图片 URL 添加造型与精灵
 - **待办联动**：复杂任务自动拆解为步骤卡片，执行进度实时更新
-- 多会话管理、思维链展示、流式输出、JSON 一键应用、用量统计、思考强度调节
+- 多会话管理、思维链展示、流式输出、JSON 一键应用、用量与上下文构成统计、思考强度调节
 
 ### NeoWarp SOLO
 
@@ -72,11 +73,19 @@
 - **桌面为唯一数据源**：手机端的对话、流式输出与命令执行全部实时同步回桌面编辑器，躺着也能给项目下发积木指令
 - **手机预览**：通过局域网（默认端口 8601）将当前项目导出为独立播放器，手机扫码即可试玩运行效果
 
+### 多设备协同（接续）
+
+- **手机 → 电脑**：主页「多设备协同」面板展示二维码，手机版 NeoWarp 扫码后即可把 `.sb3` 项目或扩展 `.js` 传到电脑；桌面确认后保存到「下载/NeoWarp Handoff」，并自动用对应编辑器打开
+- **电脑 → 手机**：编辑器「更多 → 接续」或扩展编辑器的「接续」按钮，会先保存当前项目 / 扩展，再生成二维码供手机下载
+- **二维码即会话**：界面只展示二维码、不出现 URL；令牌与发起设备绑定，10 分钟过期，关闭面板立即失效，其他设备即使拿到令牌也无法接管
+- **双向确认**：手机上传需要桌面端明确同意，拒绝后该设备 60 秒内不能重复请求；手机首次下载同样需要桌面确认
+- **稳传大文件**：仅接受局域网私网来源，上传 / 下载均支持断点续传，可选 SHA-256 完整性校验，校验不通过的文件不会落盘
+
 ### 主页（Home）
 
 应用启动页与调度中心：
 
-- 快速操作：NeoWarp SOLO、新建项目 / 新建扩展、打开文件、图像编辑器、发起 / 加入协作
+- 快速操作：NeoWarp SOLO、新建项目 / 新建扩展、打开文件、图像编辑器、发起 / 加入协作、多设备协同
 - 最近项目列表、时段问候语
 - 可在桌面设置中自定义主页 Logo、文字与背景图
 
@@ -86,7 +95,8 @@
 
 - 基于 **Monaco**（VS Code 同款内核）的多标签 JavaScript 编辑器，内置 NeoWarp 扩展模板
 - 一键"添加到项目"（注入到任意打开的编辑器窗口）或存入"我的扩展"库
-- 右侧 **AI 面板**可弹出 / 停靠，帮你编写和调试 TurboWarp 扩展
+- 右侧 **AI 面板**可弹出 / 停靠，帮你编写和调试 TurboWarp 扩展；支持「允许 AI 直接改代码」开关与局部替换，修改自动写入编辑器，可随时 Ctrl+Z 撤销
+- **积木预览**：解析扩展 `getInfo()` 中的积木定义，以真实积木外观在侧栏渲染，可弹出独立窗口，改完代码一键刷新
 
 ### 图像编辑器
 
@@ -100,6 +110,7 @@
 - **历史记录**：带步骤名的可撤销 / 重做历史，可点击任意步骤回退
 - **导出到 Scratch 项目**：当有 Scratch 项目打开时，菜单栏出现「导出到 Scratch 项目」入口，可选择某个已打开项目里的角色，把当前图片导入为其造型，或直接导入为新角色
 - 打开与导出 PNG / JPG / WebP；桌面版经系统文件对话框，网页版经文件系统 API / 下载
+- **AI 图片编辑助手**：用自然语言直接改图，内置 19 个编辑工具（图层增删 / 排序 / 属性、形状与文字、笔迹绘制、区域擦除 / 填充、颜色与滤镜、裁剪、撤销重做、拼合图像等），支持流式对话与工具调用；面板顶部可直接切换模型，与 AI 助手共用模型配置
 
 ### 效率工具窗口
 
@@ -113,6 +124,7 @@
 
 - **积木圆角半径可调**，运行时即时生效；扩展勾选框改为圆形
 - **代码区 / 舞台区自定义背景图**
+- **全屏舞台增强**：全屏时顶部菜单栏保持可用，绿旗 / 暂停 / 停止 / 退出全屏按钮竖排在舞台左上方外侧，不再遮挡舞台
 - **"无限画布绘制"**选项（解除画图编辑器画布尺寸限制）
 - 素材库支持**固定（置顶）**与右键菜单
 - **从 URL 添加精灵 / 造型**（支持本地路径、全角标点自动纠正、魔数格式识别）
@@ -121,9 +133,9 @@
 
 ### AI 模型支持
 
-- 支持 **OpenAI / Anthropic / Ollama / 自定义** API 格式，预设 DeepSeek、智谱 GLM、Kimi、Google Gemini、华为盘古、通义千问、SenseNova 等品牌
+- 支持 **OpenAI / Anthropic / Ollama / 自定义** API 格式，预设并识别 DeepSeek、智谱 GLM、Kimi、Google Gemini、通义千问、华为盘古、SenseNova、MiniMax、腾讯混元、NVIDIA、阶跃 StepFun 等品牌；模型选择器按渠道分组并显示品牌标识
 - API Key 仅保存在本地 `tw_config.json`，AI 请求经主进程代理转发，不经过第三方服务器
-- AI 助手 / SOLO / 扩展编辑器**共享同一套模型配置**，在桌面设置中统一管理
+- AI 助手 / SOLO / 扩展编辑器 / 图片编辑器**共享同一套模型配置**，在桌面设置中统一管理；图片编辑器还可在面板内直接切换
 
 ### 兼容与生态
 
@@ -159,6 +171,7 @@
 - 编辑器、主页、AI 助手、协作、SOLO 等 **20 余种窗口**全部通过 `tw-*` 自定义协议加载，与主进程解耦；本地素材库（`tw-library`）与扩展画廊（`tw-extensions`）以 Brotli 压缩内置，离线可用
 - 全进程启用 **Electron 沙箱**，禁用 webview，剪贴板 / 通知等敏感权限逐窗口审批
 - AI 请求经 `tw-ai-proxy` 主进程代理转发（绕过 CORS），密钥不出本机
+- 接续服务（`handoff-server.js`）按需启动在随机端口，仅接受私网来源；令牌常数时间比较、10 分钟过期，认证与接续请求均有限流
 
 ---
 
@@ -173,6 +186,15 @@
 | **Linux** | `NeoWarp-linux-x64-x.y.z.deb` / `.AppImage` / `.tar.gz` |
 
 > 由于本项目是个人二次开发作品，发布渠道与签名策略可能与上游 TurboWarp 不同，请以实际发布的 Releases 为准。
+
+---
+
+## 移动端版本
+
+NeoWarp 的移动端客户端：
+
+- **NeoWarp for Android**：[NeoWarpEditor/NeoWarp-for-Android](https://github.com/NeoWarpEditor/NeoWarp-for-Android)
+- **NeoWarp for HarmonyOS**：[NeoWarpEditor/NeoWarp-for-HarmonyOS](https://github.com/NeoWarpEditor/NeoWarp-for-HarmonyOS)
 
 ---
 
@@ -204,7 +226,7 @@ AI 助手工具链脚本：
 ## 项目结构
 
 ```
-├── src-main/              # Electron 主进程：窗口、协议、协作服务器、手机同步、AI 模型配置
+├── src-main/              # Electron 主进程：窗口、协议、协作 / 接续服务器、手机同步、AI 模型配置
 │   └── windows/           # 20+ 种窗口（编辑器、主页、SOLO、AI 助手、协作、扩展编辑器……）
 ├── src-preload/           # 各窗口的 contextBridge 预加载脚本
 ├── src-renderer/          # 各窗口页面（HTML / CSS / JS）
@@ -212,7 +234,7 @@ AI 助手工具链脚本：
 ├── patches/               # patch-package 补丁（scratch-gui / scratch-vm / scratch-blocks / scratch-paint）
 ├── Expands/               # NeoWarp 本地扩展库（nw-expands:// 协议提供）
 ├── scripts/               # 构建、资源下载与 AI DSL 工具链脚本
-├── docs/                  # 官网、隐私政策、更新日志等静态页面
+├── docs/                  # 官网、隐私政策、更新日志与手机版接续协议等文档
 └── release-automation/    # 多平台打包与发布自动化
 ```
 
@@ -238,7 +260,7 @@ AI 助手工具链脚本：
 
 - 作者：Shiyuan
 - GitHub：[Shiyuan-318/NeoWarp](https://github.com/Shiyuan-318/NeoWarp)
-- 网站：[e.np.sy1.top](https://e.np.sy1.top)
+- 网站：[np.sy1.top](https://np.sy1.top)
 - QQ 交流群：**517453896**
 
 > 如果你发现了 Bug 或有功能建议，欢迎提交 Issue 或 Pull Request，或加入 QQ 群与作者直接交流。

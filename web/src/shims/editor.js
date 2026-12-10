@@ -1010,7 +1010,7 @@
         memory: { used: usedMemory, total: totalMemory }
       };
     },
-    getTopBarDeviceStats: () => storage.getSettings().topBarDeviceStats !== false,
+    getTopBarDeviceStats: () => storage.getSettings().topBarDeviceStats === true,
     // 顶栏设备占用开关：本地存储变化或跨窗口广播时推进菜单栏实时显隐
     onTopBarDeviceStatsChanged: (callback) => {
       storage.onSettingsChanged(function (key, value) {

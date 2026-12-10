@@ -423,6 +423,30 @@
     "string": "Open Scratch projects in NeoWarp when double-clicked",
     "developer_comment": "Description of the .sb3 file association toggle in desktop settings"
   },
+  "desktop-settings.assoc-np1": {
+    "string": "Associate .np1 files",
+    "developer_comment": "Toggle in desktop settings to make NeoWarp the default app for .np1 (NeoWarp project) files"
+  },
+  "desktop-settings.assoc-np1-desc": {
+    "string": "Open NeoWarp projects in NeoWarp when double-clicked",
+    "developer_comment": "Description of the .np1 file association toggle in desktop settings"
+  },
+  "desktop-settings.assoc-npnp": {
+    "string": "Associate .npnp files",
+    "developer_comment": "Toggle in desktop settings to make NeoWarp the default app for .npnp (NeoWarp encrypted project) files"
+  },
+  "desktop-settings.assoc-npnp-desc": {
+    "string": "Open NeoWarp encrypted projects in NeoWarp when double-clicked",
+    "developer_comment": "Description of the .npnp file association toggle in desktop settings"
+  },
+  "desktop-settings.assoc-viewsb3": {
+    "string": "Associate .viewsb3 files",
+    "developer_comment": "Toggle in desktop settings to make NeoWarp the default app for .viewsb3 (NeoWarp view-only project) files"
+  },
+  "desktop-settings.assoc-viewsb3-desc": {
+    "string": "Open NeoWarp view-only projects in NeoWarp when double-clicked",
+    "developer_comment": "Description of the .viewsb3 file association toggle in desktop settings"
+  },
   "desktop-settings.assoc-js": {
     "string": "Associate .js files",
     "developer_comment": "Toggle in desktop settings to make NeoWarp the default app for .js (JavaScript extension) files"

@@ -1611,6 +1611,17 @@
         }
         .msg-turn-time.has-speed-tip:hover { color: var(--text-secondary); }
 
+        /* 挂了构成明细浮层的上下文占用：hover 提示可交互，与用量胶囊一致；
+           只加底色不改文字色，保留 is-warn 的高占比警示色 */
+        .message-wrapper.ai .msg-context-usage.has-ctx-tip {
+            cursor: default;
+            border-radius: var(--radius-full);
+            transition: background var(--transition);
+        }
+        .message-wrapper.ai .msg-context-usage.has-ctx-tip:hover {
+            background: var(--surface-secondary);
+        }
+
         /* 明细浮层：挂 body + fixed 定位，避免被聊天区的滚动容器裁掉 */
         .turn-usage-tip {
             position: fixed;
@@ -1698,6 +1709,73 @@
         }
         .tu-legend span { display: inline-flex; align-items: center; gap: 4px; }
         .tu-legend i { display: block; width: 7px; height: 7px; border-radius: 2px; }
+
+        /* 近期吞吐趋势：速度按本轮峰值归一，缓存命中率按 0~100% 映射，共用一条中线 */
+        .tu-spark {
+            margin-top: 9px;
+            padding: 8px 9px 7px;
+            background: var(--surface-secondary);
+            border-radius: 8px;
+        }
+        .tu-spark-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 5px;
+            font-size: 10.5px;
+            color: var(--text-tertiary);
+        }
+        .tu-spark-head i { font-style: normal; white-space: nowrap; }
+        .tu-spark-chart { display: block; width: 100%; height: auto; overflow: visible; }
+        .tu-spark-grid { stroke: var(--border); stroke-dasharray: 3 4; }
+        .tu-spark-speed {
+            fill: none;
+            stroke: #3b82f6;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .tu-spark-hit {
+            fill: none;
+            stroke: #10b981;
+            stroke-width: 1.6;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .tu-spark-dot { fill: #3b82f6; }
+        .tu-spark-legend { margin-top: 5px; }
+        .tu-spark-foot {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 6px;
+            padding-top: 6px;
+            border-top: 1px solid var(--border);
+            font-size: 10.5px;
+            color: var(--text-tertiary);
+        }
+        .tu-badge {
+            margin-left: auto;
+            padding: 1px 6px;
+            border-radius: 4px;
+            background: var(--surface-tertiary);
+            color: var(--text-secondary);
+            font-size: 10px;
+        }
+
+        /* 上下文构成的头部：标题 + 占比大字 + 已用量，构成条与分类行沿用上面的样式 */
+        .tu-ctx-head { margin-bottom: 9px; }
+        .tu-ctx-title {
+            display: block;
+            margin-bottom: 3px;
+            color: var(--text-secondary);
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .tu-ctx-line { display: flex; align-items: baseline; gap: 8px; }
+        .tu-ctx-line b { color: var(--text); font-size: 17px; font-weight: 700; letter-spacing: -0.3px; }
+        .tu-ctx-line i { font-style: normal; color: var(--text-tertiary); }
 
         /* ── 回合过程分组：任务完成后折叠，只留最终总结 ── */
         .process-group {
@@ -6489,15 +6567,15 @@
             apiFormat: 'anthropic',
             supportsVision: true,
             defaultContextLimit: 200000,
-            // Claude Fable 5 / Opus 5 / Sonnet 5（2026 年）均为 1M 上下文 / 128K 输出，
-            // 支持自适应思考；Haiku 4.5 为 200K / 64K。
+            // Claude Fable 5.2 / Opus 5.5 / Sonnet 5.5 / Haiku 5.5（2026-12）均为
+            // 1M 上下文 / 128K 输出，支持自适应思考。
             models: [
-                { id: 'claude-fable-5', name: 'Claude Fable 5', supportsReasoning: true, contextLimit: 1000000, maxOutput: 128000 },
-                { id: 'claude-opus-5', name: 'Claude Opus 5', supportsReasoning: true, contextLimit: 1000000, maxOutput: 128000 },
-                { id: 'claude-sonnet-5', name: 'Claude Sonnet 5', supportsReasoning: true, contextLimit: 1000000, maxOutput: 128000 },
-                { id: 'claude-haiku-4-5', name: 'Claude Haiku 4.5', supportsReasoning: false, contextLimit: 200000, maxOutput: 64000 }
+                { id: 'claude-fable-5-2', name: 'Claude Fable 5.2', supportsReasoning: true, contextLimit: 1000000, maxOutput: 128000 },
+                { id: 'claude-opus-5-5', name: 'Claude Opus 5.5', supportsReasoning: true, contextLimit: 1000000, maxOutput: 128000 },
+                { id: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5', supportsReasoning: true, contextLimit: 1000000, maxOutput: 128000 },
+                { id: 'claude-haiku-5-5', name: 'Claude Haiku 5.5', supportsReasoning: true, contextLimit: 1000000, maxOutput: 128000 }
             ],
-            defaultModel: 'claude-sonnet-5'
+            defaultModel: 'claude-sonnet-5-5'
         },
         // Ollama 本地推理（/api/chat）。模型名随用户本地已 pull 的模型变化，
         // 这里只给几个常见默认值；未命中时按 defaultContextLimit 预算历史。
@@ -7466,11 +7544,27 @@
             turnElapsedLabel: 'Total time',
             turnSpeedFastest: 'Fastest',
             turnSpeedSlowest: 'Slowest',
+            turnSpeedAvg: 'Average speed',
+            turnSpeedPeak: 'Peak speed',
+            turnSpeedLatest: 'Latest speed',
+            turnSparkTitle: 'Recent throughput & cache',
+            turnSparkMean: 'Avg {v} over last {n}',
+            turnSparkSpeed: 'Speed (tok/s)',
+            turnSparkHit: 'Cache hit rate (%)',
+            turnOutputShort: 'Output {n}',
+            turnTtftShort: 'TTFT {t}',
+            turnStreamBadge: 'Streaming',
             turnTtftAvgLabel: 'First token (avg)',
             turnTtftRangeLabel: 'First token (min ~ max)',
             turnEndReasonTitle: 'End reasons',
             turnEndToolCalls: 'Tool calls',
             turnEndNormal: 'Normal end',
+            ctxUsageTitle: 'Context usage',
+            ctxUsageUsed: 'Used {used} / {limit}',
+            ctxPartSystem: 'System prompt',
+            ctxPartTools: 'Tools & sub-agents',
+            ctxPartMessages: 'Conversation messages',
+            ctxPartProject: 'Project context',
             groupProvider: 'Provider',
             groupModel: 'Model',
             groupEndpoint: 'Endpoint',
@@ -7771,11 +7865,27 @@
             turnElapsedLabel: '总耗时',
             turnSpeedFastest: '最快',
             turnSpeedSlowest: '最慢',
+            turnSpeedAvg: '平均速度',
+            turnSpeedPeak: '峰值速度',
+            turnSpeedLatest: '最近速度',
+            turnSparkTitle: '近期吞吐与缓存',
+            turnSparkMean: '近 {n} 次 均值 {v}',
+            turnSparkSpeed: '速度 (tok/s)',
+            turnSparkHit: '缓存命中率 (%)',
+            turnOutputShort: '输出 {n}',
+            turnTtftShort: 'TTFT {t}',
+            turnStreamBadge: '流式',
             turnTtftAvgLabel: '首字延迟（均值）',
             turnTtftRangeLabel: '首字延迟（最小 ~ 最大）',
             turnEndReasonTitle: '结束原因',
             turnEndToolCalls: '调用工具',
             turnEndNormal: '正常结束',
+            ctxUsageTitle: '上下文用量',
+            ctxUsageUsed: '已使用 {used} / {limit}',
+            ctxPartSystem: '系统提示词',
+            ctxPartTools: '工具及子智能体',
+            ctxPartMessages: '对话消息',
+            ctxPartProject: '工程上下文',
             groupProvider: '服务商',
             groupModel: '模型',
             groupEndpoint: '接口地址',
@@ -8451,6 +8561,12 @@
         AIAssistantPreload.getModelConfigs().then(function(central) {
             var centralConfigs = (central && central.configs) || [];
             if (!centralConfigs.length) {
+                // 统一存储已初始化过且为空 = 用户主动删光了配置，
+                // 不能再拿本地旧缓存回填，否则已删除的配置会复活
+                if (central && central.initialized === true) {
+                    adoptCentralConfigs(central);
+                    return;
+                }
                 if (savedConfigs.length) {
                     // 首次迁移：把本地配置（含激活项）上移到统一存储；
                     // 保存后的广播会带回规范化结果并刷新界面
@@ -9073,8 +9189,13 @@
             // 供「生成统计」展示均值、区间与最快/最慢
             ttftSum: 0, ttftCount: 0, ttftMin: 0, ttftMax: 0,
             speedMin: 0, speedMax: 0,
+            // 最近一次请求的输出速度，以及逐请求采样（速度 / 缓存命中率），
+            // 供明细浮层的「最近速度」与趋势图使用，只保留最近 8 次
+            lastSpeed: 0, reqLog: [],
             // 结束原因按请求计数：调用工具后会续跑下一轮，其余的即正常收尾
-            toolRounds: 0, normalRounds: 0
+            toolRounds: 0, normalRounds: 0,
+            // 上下文构成明细（按最后一次请求的内容拆分），doApiCall 收尾时回填
+            ctxBreakdown: null
         };
     }
 
@@ -9088,19 +9209,25 @@
         if (IS_REMOTE) return;
         if (!turnUsage) resetTurnUsage();
         var p = parseUsageNumbers(usage, fallbackPrompt);
+        // 个别网关只回报输入、不回报输出（completion_tokens 缺失或为 0）：
+        // 此时按流式收到的正文/思考内容估算兜底，否则明细会出现「输出 0」却又有速度的怪象
+        var completion = p.completion || 0;
+        if (!completion && (reasoningText || contentText)) {
+            completion = estimateTokens((reasoningText || '') + (contentText || ''));
+        }
         turnUsage.prompt += p.prompt || 0;
-        turnUsage.completion += p.completion || 0;
+        turnUsage.completion += completion;
         turnUsage.cached += p.cached || 0;
         turnUsage.cacheWrite += p.cacheWrite || 0;
         turnUsage.requests += 1;
 
         var reasoning = p.reasoning || 0;
-        if (!reasoning && p.completion > 0 && reasoningText) {
+        if (!reasoning && completion > 0 && reasoningText) {
             var rTok = estimateTokens(reasoningText);
             var cTok = estimateTokens(contentText || '');
-            if (rTok > 0) reasoning = Math.round(p.completion * rTok / (rTok + cTok));
+            if (rTok > 0) reasoning = Math.round(completion * rTok / (rTok + cTok));
         }
-        turnUsage.reasoning += Math.min(reasoning, p.completion || 0);
+        turnUsage.reasoning += Math.min(reasoning, completion);
     }
 
     /** 定格本轮用量的快照（含用时），既用于渲染脚注，也随消息存档供历史重放 */
@@ -9124,9 +9251,39 @@
             ttftMax: turnUsage.ttftMax || 0,
             speedMin: turnUsage.speedMin || 0,
             speedMax: turnUsage.speedMax || 0,
+            lastSpeed: turnUsage.lastSpeed || 0,
+            reqLog: (turnUsage.reqLog || []).slice(-8),
             toolRounds: turnUsage.toolRounds || 0,
-            normalRounds: turnUsage.normalRounds || 0
+            normalRounds: turnUsage.normalRounds || 0,
+            ctxBreakdown: turnUsage.ctxBreakdown || null
         };
+    }
+
+    /**
+     * 按一次请求的消息拆上下文构成：系统提示词 / 工具及子智能体 / 对话消息 / 工程上下文。
+     * 接口不回报构成，全部走本地估算，展示时按约数处理；
+     * 工程上下文是回合开始时注入到最后一条用户消息的 JSON（挂在消息数组的
+     * _ctxTokens 上），从对话消息里扣除单独展示，各项相加仍等于该请求的输入总量。
+     */
+    function computeContextBreakdown(messages) {
+        var system = 0;
+        var messagesTokens = 0;
+        var sawSystem = false;
+        (messages || []).forEach(function(m) {
+            if (!m) return;
+            var tk = estimateMessagesTokens([m]);
+            if (!sawSystem && m.role === 'system') {
+                // 首条 system 是基础系统提示词；其后插入的 [历史摘要] 也叫 system，归入对话消息
+                system += tk;
+                sawSystem = true;
+                return;
+            }
+            messagesTokens += tk;
+        });
+        var tools = 0;
+        try { tools = estimateTokens(JSON.stringify(getActiveTools() || [])); } catch (e) { tools = 0; }
+        var project = Math.min((messages && messages._ctxTokens) || 0, messagesTokens);
+        return { system: system, tools: tools, messages: messagesTokens - project, project: project };
     }
 
     /** 把一组「模型 -> bucket」合并成一个总 bucket */
@@ -13471,6 +13628,17 @@
         var usageHtml = formatContextUsageHtml(contextTokens);
         if (usageHtml) footer.innerHTML = usageHtml;
 
+        // 上下文占用悬停看构成明细（与用量 / 速度两个浮层同一容器）；
+        // 旧存档没有 ctxBreakdown 时保持纯文本，不挂交互
+        var ctxEl = footer.querySelector('.msg-context-usage');
+        if (ctxEl && turnStats && turnStats.ctxBreakdown) {
+            ctxEl.classList.add('has-ctx-tip');
+            ctxEl._ctxBreakdown = { breakdown: turnStats.ctxBreakdown, contextTokens: contextTokens };
+            ctxEl.addEventListener('mouseenter', function() { showContextUsageTip(ctxEl); });
+            ctxEl.addEventListener('mouseleave', hideTurnUsageTip);
+            ctxEl.addEventListener('click', function() { showContextUsageTip(ctxEl); });
+        }
+
         if (turnStats && ((turnStats.prompt || 0) + (turnStats.completion || 0)) > 0) {
             var chip = document.createElement('span');
             chip.className = 'msg-turn-usage';
@@ -13523,7 +13691,7 @@
         // 触屏没有 hover：点别处收起（捕获阶段先跑，点用量本身时随后又被展开）
         document.addEventListener('click', function(e) {
             var node = e.target;
-            if (node && node.closest && node.closest('.msg-turn-usage, .msg-turn-time')) return;
+            if (node && node.closest && node.closest('.msg-turn-usage, .msg-turn-time, .msg-context-usage')) return;
             hideTurnUsageTip();
         }, true);
         return el;
@@ -13602,6 +13770,95 @@
                 '<span><i style="background:' + C.write + '"></i>' + escapeHtml(t('turnCacheWrite')) + '</span>' +
                 '<span><i style="background:' + C.miss + '"></i>' + escapeHtml(t('turnCacheMiss')) + '</span></div>';
         }
+
+        // 生成速度与近期趋势：平均 / 峰值 / 最近，再配一张吞吐与缓存命中率折线
+        var outputMs = Math.max(0, s.outputMs || 0);
+        var avgTps = outputMs > 0 ? completion / (outputMs / 1000) : 0;
+        var peakTps = Math.max(0, s.speedMax || 0);
+        var latestTps = Math.max(0, s.lastSpeed || 0);
+        if (avgTps > 0 || peakTps > 0 || latestTps > 0) {
+            html += '<div class="tu-sep"></div>';
+            if (avgTps > 0) html += row(null, t('turnSpeedAvg'), formatTurnSpeed(avgTps));
+            if (peakTps > 0) html += row(null, t('turnSpeedPeak'), formatTurnSpeed(peakTps));
+            if (latestTps > 0) html += row(null, t('turnSpeedLatest'), formatTurnSpeed(latestTps));
+            html += turnSparkHtml(s, completion);
+        }
+        return html;
+    }
+
+    /** 把采样点连成平滑曲线（Catmull-Rom 转三次贝塞尔），控制点纵向夹在画布内避免过冲 */
+    function turnSparkPath(pts, minY, maxY) {
+        if (!pts.length) return '';
+        if (pts.length === 1) return 'M' + pts[0].x.toFixed(1) + ',' + pts[0].y.toFixed(1);
+        function clampY(y) { return Math.max(minY, Math.min(maxY, y)); }
+        var d = 'M' + pts[0].x.toFixed(1) + ',' + pts[0].y.toFixed(1);
+        for (var i = 0; i < pts.length - 1; i++) {
+            var p0 = pts[i - 1] || pts[i];
+            var p1 = pts[i];
+            var p2 = pts[i + 1];
+            var p3 = pts[i + 2] || p2;
+            var c1x = p1.x + (p2.x - p0.x) / 6;
+            var c1y = clampY(p1.y + (p2.y - p0.y) / 6);
+            var c2x = p2.x - (p3.x - p1.x) / 6;
+            var c2y = clampY(p2.y - (p3.y - p1.y) / 6);
+            d += ' C' + c1x.toFixed(1) + ',' + c1y.toFixed(1) + ' ' +
+                c2x.toFixed(1) + ',' + c2y.toFixed(1) + ' ' + p2.x.toFixed(1) + ',' + p2.y.toFixed(1);
+        }
+        return d;
+    }
+
+    /**
+     * 近期吞吐与缓存图：每次请求一个采样点，蓝线是输出速度（按本轮峰值归一），
+     * 绿线是单次缓存命中率（0~100%），底部补一行输出量、首字延迟与流式标记。
+     * 旧存档没有逐请求采样时不画图，只保留上面的速度数字。
+     */
+    function turnSparkHtml(s, completion) {
+        var log = (s.reqLog || []).filter(function(x) { return x && isFinite(x.tps); });
+        if (!log.length) return '';
+        var W = 262, H = 52, top = 6, bottom = H - 6;
+        // 只有一个采样点时画成平线，避免退化成孤零零一个点
+        var data = log.length === 1 ? [log[0], log[0]] : log;
+        var n = data.length;
+        var maxTps = 0;
+        data.forEach(function(d) { maxTps = Math.max(maxTps, d.tps || 0); });
+        if (maxTps <= 0) maxTps = 1;
+        var speedPts = [], hitPts = [];
+        data.forEach(function(d, i) {
+            var x = n === 1 ? W / 2 : W * i / (n - 1);
+            speedPts.push({ x: x, y: bottom - (Math.max(0, d.tps || 0) / maxTps) * (bottom - top) });
+            hitPts.push({ x: x, y: bottom - Math.min(1, Math.max(0, d.hit || 0)) * (bottom - top) });
+        });
+        var speedLine = turnSparkPath(speedPts, top, bottom);
+        var area = speedLine + ' L' + speedPts[n - 1].x.toFixed(1) + ',' + bottom +
+            ' L' + speedPts[0].x.toFixed(1) + ',' + bottom + ' Z';
+        var last = speedPts[n - 1];
+        var avg = data.reduce(function(a, d) { return a + (d.tps || 0); }, 0) / n;
+        var C = TURN_USAGE_COLORS;
+
+        var html = '<div class="tu-spark">';
+        html += '<div class="tu-spark-head"><span>' + escapeHtml(t('turnSparkTitle')) + '</span>' +
+            '<i>' + escapeHtml(tf('turnSparkMean', { n: log.length, v: formatTurnSpeed(avg) })) + '</i></div>';
+        html += '<svg class="tu-spark-chart" viewBox="0 0 ' + W + ' ' + H + '">' +
+            '<defs><linearGradient id="tuSparkFill" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0" stop-color="' + C.input + '" stop-opacity=".26"></stop>' +
+            '<stop offset="1" stop-color="' + C.input + '" stop-opacity="0"></stop></linearGradient></defs>' +
+            '<line class="tu-spark-grid" x1="0" y1="' + (H / 2) + '" x2="' + W + '" y2="' + (H / 2) + '"></line>' +
+            '<path d="' + area + '" fill="url(#tuSparkFill)"></path>' +
+            '<path class="tu-spark-speed" d="' + speedLine + '"></path>' +
+            '<path class="tu-spark-hit" d="' + turnSparkPath(hitPts, top, bottom) + '"></path>' +
+            '<circle class="tu-spark-dot" cx="' + last.x.toFixed(1) + '" cy="' + last.y.toFixed(1) + '" r="2.6"></circle>' +
+            '</svg>';
+        html += '<div class="tu-legend tu-spark-legend">' +
+            '<span><i style="background:' + C.input + '"></i>' + escapeHtml(t('turnSparkSpeed')) + '</span>' +
+            '<span><i style="background:' + C.hit + '"></i>' + escapeHtml(t('turnSparkHit')) + '</span></div>';
+        var foot = '<span>' + escapeHtml(tf('turnOutputShort', { n: completion.toLocaleString() })) + '</span>';
+        // 首字延迟优先用本轮首个 token 的等待时长，旧存档没有就退回逐请求均值
+        var ttftMs = s.firstTokenMs || 0;
+        if (!ttftMs && s.ttftCount > 0) ttftMs = (s.ttftSum || 0) / s.ttftCount;
+        if (ttftMs > 0) foot += '<span>' + escapeHtml(tf('turnTtftShort', { t: formatTurnSeconds(ttftMs) })) + '</span>';
+        foot += '<span class="tu-badge">' + escapeHtml(t('turnStreamBadge')) + '</span>';
+        html += '<div class="tu-spark-foot">' + foot + '</div>';
+        html += '</div>';
         return html;
     }
 
@@ -13685,6 +13942,74 @@
         if (!stats) return;
         var tip = ensureTurnUsageTip();
         tip.innerHTML = turnSpeedTipHtml(stats);
+        tip.classList.add('show');
+        positionTurnTip(el);
+    }
+
+    // ── 上下文构成明细浮层 ──
+    // 与构成条一致的配色：系统提示词 / 工具及子智能体 / 对话消息 / 工程上下文
+    var CTX_BREAKDOWN_COLORS = { system: '#10b981', tools: '#f5a524', messages: '#a78bfa', project: '#22d3ee' };
+
+    /** 精确值（接口回报的总量）按 K / M 简写：287.7K / 1.0M */
+    function formatCtxNumber(n) {
+        var x = Math.max(0, Math.round(n || 0));
+        if (x >= 1000000) return (x / 1000000).toFixed(1) + 'M';
+        if (x >= 1000) return (Math.round(x / 100) / 10).toFixed(1) + 'K';
+        return String(x);
+    }
+
+    /** 估算值带 ~ 前缀，两位小数去掉尾零：~3.62K / ~31.3K / ~338 */
+    function formatCtxEstimate(n) {
+        var x = Math.max(0, Math.round(n || 0));
+        if (x >= 1000000) return '~' + (x / 1000000).toFixed(2).replace(/\.?0+$/, '') + 'M';
+        if (x >= 1000) return '~' + (x / 1000).toFixed(2).replace(/\.?0+$/, '') + 'K';
+        return '~' + x;
+    }
+
+    /**
+     * 上下文构成小框：头部是占比大字 + 已用量，构成条按各部分占比分段，
+     * 下面逐行列出构成。各项是本地估算值，相加约等于已用总量。
+     */
+    function contextUsageTipHtml(data) {
+        var b = (data && data.breakdown) || {};
+        var total = Math.max(0, data.contextTokens || 0);
+        var limit = getContextLimit();
+        var pct = limit > 0 ? Math.round(total / limit * 10000) / 100 : 0;
+        var C = CTX_BREAKDOWN_COLORS;
+
+        var parts = [
+            { key: 'system', label: t('ctxPartSystem'), tokens: Math.max(0, b.system || 0) },
+            { key: 'tools', label: t('ctxPartTools'), tokens: Math.max(0, b.tools || 0) },
+            { key: 'messages', label: t('ctxPartMessages'), tokens: Math.max(0, b.messages || 0) },
+            { key: 'project', label: t('ctxPartProject'), tokens: Math.max(0, b.project || 0) }
+        ].filter(function(p) { return p.tokens > 0; });
+        var sum = parts.reduce(function(acc, p) { return acc + p.tokens; }, 0);
+
+        var html = '<div class="tu-ctx-head"><span class="tu-ctx-title">' + escapeHtml(t('ctxUsageTitle')) + '</span>' +
+            '<div class="tu-ctx-line"><b>' + pct + '%</b><i>' +
+            escapeHtml(tf('ctxUsageUsed', { used: formatCtxNumber(total), limit: formatCtxNumber(limit) })) +
+            '</i></div></div>';
+        if (sum > 0) {
+            html += '<div class="tu-bar">';
+            parts.forEach(function(p) {
+                html += '<i style="width:' + (p.tokens / sum * 100) + '%;background:' + C[p.key] + '"></i>';
+            });
+            html += '</div>';
+        }
+        parts.forEach(function(p) {
+            html += '<div class="tu-row">' +
+                '<i class="tu-dot" style="background:' + C[p.key] + '"></i>' +
+                '<span class="tu-label">' + escapeHtml(p.label) + '</span>' +
+                '<span class="tu-val">' + formatCtxEstimate(p.tokens) + '</span></div>';
+        });
+        return html;
+    }
+
+    function showContextUsageTip(el) {
+        var data = el && el._ctxBreakdown;
+        if (!data) return;
+        var tip = ensureTurnUsageTip();
+        tip.innerHTML = contextUsageTipHtml(data);
         tip.classList.add('show');
         positionTurnTip(el);
     }
@@ -14377,6 +14702,14 @@
                     var reqTps = reqTokens / (reqOutputMs / 1000);
                     turnUsage.speedMin = turnUsage.speedMin > 0 ? Math.min(turnUsage.speedMin, reqTps) : reqTps;
                     turnUsage.speedMax = Math.max(turnUsage.speedMax || 0, reqTps);
+                    // 逐请求采样：最近速度取最后一次请求；趋势图按请求顺序保留最近 8 次，
+                    // 单次命中率按该请求的缓存读取量 / 输入总量计算
+                    turnUsage.lastSpeed = reqTps;
+                    turnUsage.reqLog.push({
+                        tps: reqTps,
+                        hit: reqUsage.prompt > 0 ? Math.min(1, (reqUsage.cached || 0) / reqUsage.prompt) : 0
+                    });
+                    if (turnUsage.reqLog.length > 8) turnUsage.reqLog.shift();
                 }
             }
             // 结束原因按请求计数：带工具调用的请求会续跑下一轮，其余即正常收尾
@@ -14384,6 +14717,8 @@
             // 上下文占用取最后一次请求的输入量：工具循环会让上下文逐轮增长，
             // 用累计的 prompt（本轮输入合计）会把多轮请求重复相加，数值虚高
             turnUsage.contextTokens = reqUsage.prompt || inputTokens || 0;
+            // 构成明细按本次请求的内容估算：工具循环的续跑请求不带工程上下文注入
+            turnUsage.ctxBreakdown = computeContextBreakdown(messages);
             if (hasToolCall && Object.keys(toolCallsAccum).length > 0) {
                 turnUsage.toolRounds = (turnUsage.toolRounds || 0) + 1;
             } else {
@@ -14937,6 +15272,9 @@
                 // 工程上下文是构建完消息后才注入的，上面的 tokenCount 没算它；
                 // 这里重算一次，避免上下文显示和 max_tokens 预算少算一大块
                 currentRequestTokens = estimateMessagesTokens(apiMessages);
+                // 注入量挂在消息数组上：只有带标记的请求（本回合首发）才在
+                // 上下文构成里单列「工程上下文」，工具循环的续跑请求不带注入
+                apiMessages._ctxTokens = estimateTokens(ctxJson);
             }
 
             var typingEl = document.getElementById('typingIndicator');

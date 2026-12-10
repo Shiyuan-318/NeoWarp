@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld('ExtensionEditorPreload', {
   confirmClose: (fileName) => ipcRenderer.invoke('extension-confirm-close', fileName),
   // 重命名磁盘文件（保留原目录）；返回 {path,name} | {error}
   rename: (path, newName) => ipcRenderer.invoke('extension-rename', {path, newName}),
+  // 多设备协同：把当前标签的扩展代码发送到手机（扫码）
+  openHandoff: () => ipcRenderer.invoke('extension-open-handoff'),
 
   // ── 添加到项目 ──
   // 当前打开的 Scratch 编辑器列表（不含 SOLO 后台宿主）：[{id, title}]

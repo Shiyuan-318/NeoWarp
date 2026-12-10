@@ -78,6 +78,20 @@ contextBridge.exposeInMainWorld('EditorPreload', {
   openProjectAnalysis: () => ipcRenderer.invoke('open-project-analysis'),
   openTaskManager: () => ipcRenderer.invoke('open-task-manager'),
   openMobilePreview: () => ipcRenderer.invoke('open-mobile-preview'),
+  openHandoff: () => ipcRenderer.invoke('open-handoff'),
+  // 接续（多设备协同）：主进程询问工程保存状态 / 请求保存当前工程
+  onHandoffQuerySaveState: (callback) => {
+    ipcRenderer.on('handoff-query-save-state', (event, data) => callback(data));
+  },
+  sendHandoffSaveState: (data) => {
+    ipcRenderer.send('handoff-save-state-response', data);
+  },
+  onHandoffSaveProject: (callback) => {
+    ipcRenderer.on('handoff-save-project', (event, data) => callback(data));
+  },
+  sendHandoffSaveProjectResult: (data) => {
+    ipcRenderer.send('handoff-save-project-response', data);
+  },
   onRequestProjectJSON: (callback) => {
     ipcRenderer.on('request-project-json', (event, data) => {
       callback(data);

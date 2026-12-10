@@ -14,6 +14,8 @@
   var SETTINGS_KEY = 'neowarp:settings';
   var AI_CONFIGS_KEY = 'neowarp:ai-model-configs';
   var AI_ACTIVE_KEY = 'neowarp:ai-active-config-id';
+  // 统一配置存储是否写过：空列表 + 已初始化 = 用户主动删光，不再回填旧缓存
+  var AI_INIT_KEY = 'neowarp:ai-model-configs-initialized';
 
   /* ----------------------------- 通用设置 ----------------------------- */
   var DEFAULT_SETTINGS = {
@@ -29,7 +31,7 @@
     exitFullscreenOnEscape: true,
     richPresence: false,
     showRecentProjects: true,
-    topBarDeviceStats: true,
+    topBarDeviceStats: false,
     homeLogoText: 'NeoWarp'
   };
 
@@ -101,7 +103,11 @@
     } else if (configs.length) {
       activeId = configs[0].id;
     }
-    return { configs: configs, activeId: activeId };
+    return {
+      configs: configs,
+      activeId: activeId,
+      initialized: util.readJSON(AI_INIT_KEY, false) === true
+    };
   }
 
   function saveAiModelConfigs (payload) {
@@ -116,7 +122,8 @@
     }
     util.writeJSON(AI_CONFIGS_KEY, configs);
     util.writeLocal(AI_ACTIVE_KEY, activeId);
-    var result = { configs: configs, activeId: activeId };
+    util.writeJSON(AI_INIT_KEY, true);
+    var result = { configs: configs, activeId: activeId, initialized: true };
     emitAiConfigsChanged(result);
     return result;
   }

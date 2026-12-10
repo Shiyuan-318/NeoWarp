@@ -119,7 +119,7 @@ const FILE_SCHEMES = {
   },
   'tw-update': {
     root: path.resolve(__dirname, '../src-renderer/update'),
-    csp: "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://e.np.sy1.top"
+    csp: "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://np.sy1.top"
   },
   'tw-security-prompt': {
     root: path.resolve(__dirname, '../src-renderer/security-prompt'),
@@ -188,6 +188,13 @@ const FILE_SCHEMES = {
   },
   'tw-mobile-preview': {
     root: path.resolve(__dirname, '../src-renderer/mobile-preview'),
+    standard: true,
+    secure: true,
+    csp: "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:"
+  },
+  // 多设备协同「接续」窗口：二维码 + 收发状态
+  'tw-handoff': {
+    root: path.resolve(__dirname, '../src-renderer/handoff'),
     standard: true,
     secure: true,
     csp: "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:"

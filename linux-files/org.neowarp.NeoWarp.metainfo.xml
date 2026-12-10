@@ -26,8 +26,8 @@
       <li>and more</li>
     </ul>
   </description>
-  <!-- TODO: add NeoWarp screenshots hosted on https://e.np.sy1.top/screenshots/ before submitting to Flathub -->
-  <url type="homepage">https://e.np.sy1.top/</url>
+  <!-- TODO: add NeoWarp screenshots hosted on https://np.sy1.top/screenshots/ before submitting to Flathub -->
+  <url type="homepage">https://np.sy1.top/</url>
   <url type="bugtracker">https://github.com/Shiyuan-318/NeoWarp/issues</url>
   <url type="vcs-browser">https://github.com/Shiyuan-318/NeoWarp</url>
   <categories>

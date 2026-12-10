@@ -3,8 +3,9 @@ const path = require('path');
 const {APP_NAME} = require('./brand');
 
 // 允许用户在桌面设置中勾选关联/取消关联的扩展名。
-// 这两个格式常被其他程序占用（.js 属于文本编辑器、.sb3 属于其他 Scratch 改版），
-// 因此提供开关而不是像安装器一样强制关联。
+// .sb3/.np1/.npnp/.viewsb3 是 NeoWarp 支持的工程格式，默认由安装器关联；
+// .js 常被其他程序占用（文本编辑器/代码编辑器），因此默认不关联，
+// 只在用户主动勾选时写入关联。
 //
 // 定义必须在这里静态声明，不能在运行时读取 package.json 的 build.fileAssociations：
 // electron-builder 打包时会删除应用内 package.json 的 build 字段
@@ -15,6 +16,21 @@ const MANAGED_EXTENSIONS = [
     ext: 'sb3',
     progId: 'Scratch 3 Project',
     description: 'Scratch 3 Project'
+  },
+  {
+    ext: 'np1',
+    progId: 'NeoWarp Project',
+    description: 'NeoWarp Project (Uncompressed)'
+  },
+  {
+    ext: 'npnp',
+    progId: 'NeoWarp Encrypted Project',
+    description: 'NeoWarp Encrypted Project'
+  },
+  {
+    ext: 'viewsb3',
+    progId: 'NeoWarp View-only Project',
+    description: 'NeoWarp View-only Project (Encrypted)'
   },
   {
     ext: 'js',
@@ -116,14 +132,18 @@ const removeUserChoice = (ext) =>
   );
 
 /**
- * 当前是否由 NeoWarp 处理该扩展名：生效 ProgID 匹配，且用户没有在
- * 系统里为它指定其他程序。
+ * 当前是否由 NeoWarp 处理该扩展名：生效 ProgID 匹配、ProgID 的打开命令
+ * 仍然存在，且用户没有在系统里为它指定其他程序。
+ * 检查打开命令是为了识别「扩展名默认值指向一个已被删除的 ProgID」这种
+ * 残留状态（例如旧版卸载/升级后留下的 .js 关联）。
  * @param {{ext: string, progId: string}} definition
  * @returns {Promise<boolean>}
  */
 const isAssociated = async (definition) => {
   const effectiveProgId = await getEffectiveProgId(definition.ext);
   if (effectiveProgId !== definition.progId) return false;
+  const command = await readRegString(`HKCR\\${definition.progId}\\shell\\open\\command`, null);
+  if (!command) return false;
   const userChoice = await getUserChoiceProgId(definition.ext);
   if (userChoice && userChoice !== definition.progId) return false;
   return true;

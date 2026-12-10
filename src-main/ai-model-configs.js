@@ -149,15 +149,18 @@ function migrateLegacyAiProviders () {
     customContextLimit: 1000000,
     thinkingLevel: 'medium'
   }, 0);
+  // 迁移后清掉旧字段：否则用户删除全部配置后，下次读取又会把旧配置迁回来
+  settings.aiProviders = {};
   settings.aiModelConfigs = [cfg];
   settings.activeAiModelConfigId = cfg.id;
+  settings.aiModelConfigsInitialized = true;
   settings.save().catch(() => {});
   return cfg;
 }
 
 /**
  * 读取配置列表与激活项；激活项失效时回落到第一条。
- * @returns {{configs: Array<object>, activeId: string|null}}
+ * @returns {{configs: Array<object>, activeId: string|null, initialized: boolean}}
  */
 function getModelConfigs () {
   // load 路径同样跑一遍规范化（旧数据兼容）：存量用户保存过的 base URL
@@ -181,7 +184,11 @@ function getModelConfigs () {
       activeId = migrated.id;
     }
   }
-  return {configs, activeId: resolveActiveConfigId(activeId, configs)};
+  return {
+    configs,
+    activeId: resolveActiveConfigId(activeId, configs),
+    initialized: settings.aiModelConfigsInitialized
+  };
 }
 
 /**
@@ -189,7 +196,7 @@ function getModelConfigs () {
  * @param {Array<object>} configs
  * @param {string|null} activeId
  * @param {Electron.WebContents|null} sender 发起方的 webContents，广播时跳过
- * @returns {Promise<{configs: Array<object>, activeId: string|null}>}
+ * @returns {Promise<{configs: Array<object>, activeId: string|null, initialized: boolean}>}
  */
 async function saveModelConfigs (configs, activeId, sender) {
   // configs 缺省表示只改激活项：沿用现有列表，避免调用方漏传清空配置
@@ -204,9 +211,13 @@ async function saveModelConfigs (configs, activeId, sender) {
   const id = resolveActiveConfigId(activeId, normalized);
   settings.aiModelConfigs = normalized;
   settings.activeAiModelConfigId = id;
+  // 统一存储已是真源，清掉旧版字段，避免删光配置后又被迁回来
+  settings.aiProviders = {};
+  // 标记统一存储已写过：空列表代表用户删光了配置，后续读取不再回填旧缓存
+  settings.aiModelConfigsInitialized = true;
   await settings.save();
   broadcastAiModelConfigsChanged(sender || null);
-  return {configs: normalized, activeId: id};
+  return {configs: normalized, activeId: id, initialized: true};
 }
 
 /**

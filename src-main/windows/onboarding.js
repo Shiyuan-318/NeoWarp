@@ -71,6 +71,8 @@ class OnboardingWindow extends AbstractWindow {
     this.ipc.on('onboarding-get-info', (event) => {
       event.returnValue = {
         locale: getLocale(),
+        // 未保存过语言偏好（首次安装）时，引导页默认选择简体中文
+        localeConfigured: settings.localeConfigured,
         version: packageJSON.version,
         uiTheme: settings.uiTheme,
         logo: getLogoDataURL()

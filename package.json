@@ -1,7 +1,7 @@
 {
   "name": "neowarp",
   "description": "NeoWarp - Scratch mod with a compiler, dark mode, a bunch of addons, and more.",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "license": "GPL-3.0",
   "author": "Shiyuan <shiyuan318@outlook.com>",
   "type": "commonjs",
@@ -60,7 +60,7 @@
     "webpack": "^5.112.2",
     "worker-loader": "3.0.8"
   },
-  "homepage": "https://e.np.sy1.top/",
+  "homepage": "https://np.sy1.top/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Shiyuan-318/NeoWarp.git"
@@ -234,13 +234,6 @@
         "description": "Scratch 3 Project",
         "role": "Editor",
         "mimeType": "application/x.scratch.sb3"
-      },
-      {
-        "ext": "js",
-        "name": "JavaScript File",
-        "description": "JavaScript File (NeoWarp Extension)",
-        "role": "Editor",
-        "mimeType": "text/javascript"
       }
     ]
   },

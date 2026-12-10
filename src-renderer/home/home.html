@@ -562,7 +562,8 @@
 
       /* ===== 右下角圆形按钮 ===== */
       #github-button,
-      #settings-button {
+      #settings-button,
+      #handoff-button {
         position: fixed;
         z-index: 2;
         bottom: 26px;
@@ -582,9 +583,11 @@
                     color 0.15s ease, border-color 0.15s ease, transform 0.2s ease;
       }
       #github-button { right: 84px; }
+      #handoff-button { right: 142px; }
       #settings-button { right: 26px; }
       #github-button:hover,
-      #settings-button:hover {
+      #settings-button:hover,
+      #handoff-button:hover {
         background: var(--card-hover);
         border-color: var(--card-border-hover);
         color: var(--text);
@@ -594,7 +597,8 @@
         transform: rotate(40deg);
       }
       #github-button:focus-visible,
-      #settings-button:focus-visible {
+      #settings-button:focus-visible,
+      #handoff-button:focus-visible {
         outline: 2px solid var(--focus-ring);
         outline-offset: 2px;
       }
@@ -608,13 +612,22 @@
         height: 22px;
         fill: currentColor;
       }
+      #handoff-button svg {
+        width: 22px;
+        height: 22px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
 
-      /* ===== "检测到新版本"胶囊（位于两枚圆按钮左侧） ===== */
+      /* ===== "检测到新版本"胶囊（位于右侧圆按钮组左侧） ===== */
       #update-capsule {
         position: fixed;
         z-index: 2;
         bottom: 26px;
-        right: 146px;
+        right: 204px;
         height: 46px;
         padding: 0 18px 0 9px;
         border: 1px solid var(--card-border);
@@ -687,6 +700,254 @@
         color: var(--text-faint);
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
+      }
+
+      /* ===== 多设备协同面板（主页内嵌，显示在按钮上方） ===== */
+      #handoff-panel {
+        position: fixed;
+        z-index: 3;
+        right: 142px;
+        bottom: 86px;
+        width: 372px;
+        max-width: calc(100vw - 170px);
+        max-height: calc(100vh - 116px);
+        overflow-y: auto;
+        padding: 16px;
+        border-radius: 20px;
+        border: 1px solid var(--card-border);
+        background: var(--modal-bg);
+        box-shadow: var(--modal-shadow);
+        backdrop-filter: blur(18px);
+        transform-origin: bottom right;
+        animation: handoff-panel-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      #handoff-panel[hidden] { display: none; }
+      @keyframes handoff-panel-in {
+        from { opacity: 0; transform: translateY(10px) scale(0.97); }
+        to   { opacity: 1; transform: translateY(0) scale(1); }
+      }
+      body.custom-bg #handoff-panel {
+        background: var(--glass-bg-strong);
+        border-color: var(--glass-border);
+        box-shadow: var(--glass-shadow);
+      }
+      .hp-header {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .hp-titles { flex: 1 1 auto; min-width: 0; }
+      .hp-title {
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.2px;
+      }
+      .hp-subtitle {
+        font-size: 11.5px;
+        color: var(--text-dim);
+        line-height: 1.45;
+        margin-top: 2px;
+      }
+      .hp-close {
+        flex: none;
+        width: 26px;
+        height: 26px;
+        padding: 0;
+        border: none;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--text-dim);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background 0.15s ease, color 0.15s ease;
+      }
+      .hp-close:hover { background: var(--card-hover); color: var(--text); }
+      .hp-close svg {
+        width: 14px;
+        height: 14px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+      }
+      .hp-close:focus-visible,
+      .hp-btn:focus-visible {
+        outline: 2px solid var(--focus-ring);
+        outline-offset: 2px;
+      }
+      .hp-qr-frame {
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px;
+        border-radius: 16px;
+        background: var(--card);
+        border: 1px solid var(--card-border);
+      }
+      .hp-qr {
+        width: 168px;
+        height: 168px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #ffffff;
+        border-radius: 10px;
+        padding: 8px;
+        box-shadow: var(--hover-shadow);
+      }
+      .hp-qr svg { width: 100%; height: 100%; display: block; }
+      .hp-qr .placeholder {
+        font-size: 12px;
+        color: #6e6e73;
+        text-align: center;
+        padding: 0 12px;
+      }
+      .hp-corner {
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        border: 2px solid var(--accent);
+        opacity: 0.8;
+        pointer-events: none;
+      }
+      .hp-corner.tl { top: 7px; left: 7px; border-right: none; border-bottom: none; border-top-left-radius: 8px; }
+      .hp-corner.tr { top: 7px; right: 7px; border-left: none; border-bottom: none; border-top-right-radius: 8px; }
+      .hp-corner.bl { bottom: 7px; left: 7px; border-right: none; border-top: none; border-bottom-left-radius: 8px; }
+      .hp-corner.br { bottom: 7px; right: 7px; border-left: none; border-top: none; border-bottom-right-radius: 8px; }
+      .hp-status {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin-top: 11px;
+        padding: 9px 11px;
+        border-radius: 11px;
+        background: var(--card);
+        border: 1px solid var(--card-border);
+      }
+      .hp-dot {
+        flex: none;
+        width: 8px;
+        height: 8px;
+        margin-top: 5px;
+        border-radius: 50%;
+        background: var(--text-faint);
+      }
+      .hp-status.active .hp-dot {
+        background: var(--accent);
+        animation: hp-pulse 1.4s ease-in-out infinite;
+      }
+      .hp-status.success .hp-dot { background: #5ed697; }
+      .hp-status.warning .hp-dot { background: #ffab6e; }
+      .hp-status.error .hp-dot { background: #ff6b6b; }
+      @keyframes hp-pulse {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(91, 140, 255, 0.28); }
+        50% { box-shadow: 0 0 0 5px rgba(91, 140, 255, 0.1); }
+      }
+      .hp-status-text { flex: 1 1 auto; min-width: 0; }
+      .hp-status-title { font-size: 12.5px; font-weight: 600; }
+      .hp-status-sub {
+        font-size: 11.5px;
+        color: var(--text-dim);
+        margin-top: 1px;
+        word-break: break-word;
+      }
+      /* 传输进度：圆角矩形边框即进度条 */
+      .hp-transfer {
+        --hp-progress: 0;
+        --hp-ring: var(--accent);
+        margin-top: 10px;
+        padding: 2px;
+        border-radius: 14px;
+        background: conic-gradient(var(--hp-ring) calc(var(--hp-progress) * 1%), var(--card-border) 0);
+        transition: background 0.18s linear;
+      }
+      .hp-transfer[hidden] { display: none; }
+      .hp-transfer.is-paused { --hp-ring: #ffab6e; }
+      .hp-transfer.is-done { --hp-ring: #5ed697; }
+      .hp-transfer.is-error { --hp-ring: #ff6b6b; }
+      .hp-transfer.is-verifying { --hp-ring: var(--accent); }
+      .hp-transfer-inner {
+        border-radius: 12px;
+        padding: 9px 11px;
+        background: var(--modal-bg);
+      }
+      body.custom-bg .hp-transfer-inner { background: var(--glass-bg-strong); }
+      .hp-transfer-head {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .hp-transfer-name {
+        flex: 1 1 auto;
+        min-width: 0;
+        font-size: 12px;
+        font-weight: 600;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .hp-transfer-percent {
+        flex: none;
+        font-size: 16px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.3px;
+      }
+      .hp-transfer-state {
+        font-size: 11.5px;
+        color: var(--text-dim);
+        margin-top: 1px;
+      }
+      .hp-transfer-meta {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 4px;
+        font-size: 11px;
+        color: var(--text-faint);
+        font-variant-numeric: tabular-nums;
+      }
+      .hp-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 12px;
+      }
+      .hp-btn {
+        flex: 1 1 0;
+        appearance: none;
+        padding: 8px 10px;
+        border-radius: 10px;
+        border: 1px solid var(--card-border);
+        background: var(--card);
+        color: var(--text);
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease;
+      }
+      .hp-btn:hover {
+        background: var(--card-hover);
+        border-color: var(--card-border-hover);
+      }
+      .hp-btn:disabled { opacity: 0.5; cursor: default; }
+      .hp-note {
+        margin-top: 10px;
+        font-size: 11px;
+        line-height: 1.5;
+        color: var(--text-faint);
+      }
+      @media (max-width: 640px) {
+        #handoff-panel {
+          right: 16px;
+          left: 16px;
+          width: auto;
+          max-width: none;
+        }
       }
 
       /* ===== 提示气泡 ===== */
@@ -799,6 +1060,7 @@
       body.custom-bg .recent-item,
       body.custom-bg #github-button,
       body.custom-bg #settings-button,
+      body.custom-bg #handoff-button,
       body.custom-bg #update-capsule {
         background: var(--glass-bg);
         backdrop-filter: none;
@@ -810,6 +1072,7 @@
       body.custom-bg .recent-item:hover,
       body.custom-bg #github-button:hover,
       body.custom-bg #settings-button:hover,
+      body.custom-bg #handoff-button:hover,
       body.custom-bg #update-capsule:hover {
         background: var(--glass-bg-hover);
       }
@@ -817,6 +1080,7 @@
       body.custom-bg .recent-item > *,
       body.custom-bg #github-button > svg,
       body.custom-bg #settings-button > svg,
+      body.custom-bg #handoff-button > svg,
       body.custom-bg #update-capsule > .update-dot,
       body.custom-bg #update-capsule > .update-text {
         position: relative;
@@ -870,6 +1134,7 @@
       body.custom-bg .recent-item:hover .lg-tint,
       body.custom-bg #github-button:hover .lg-tint,
       body.custom-bg #settings-button:hover .lg-tint,
+      body.custom-bg #handoff-button:hover .lg-tint,
       body.custom-bg #update-capsule:hover .lg-tint {
         background: var(--glass-bg-hover);
       }
@@ -982,7 +1247,7 @@
 
       /* ===== 特殊日子彩蛋 =====
          仅在 10-01 国庆、10-24 程序员节、春节、01-01 元旦生效；
-         其余日子脚本不会创建任何节点，这里只是备用样式。
+         其余日子脚本不会创建任何节点。
          画布位于 UI 之上（玻璃按钮之下留白处仍可看清粒子），
          但低于提示气泡(3)与弹窗(4)，不干扰交互。 */
       .festive-layer {
@@ -991,135 +1256,6 @@
         z-index: 2;
         display: block;
         pointer-events: none;
-      }
-
-      /* ---- 元旦：翻页日历 ---- */
-      .ny-overlay {
-        position: fixed;
-        inset: 0;
-        z-index: 5;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 24px;
-        background: radial-gradient(circle at 50% 44%, rgba(24, 16, 40, 0.32), rgba(6, 6, 10, 0.68));
-        opacity: 0;
-        transition: opacity 0.5s ease;
-        cursor: pointer;
-      }
-      html[data-theme="light"] .ny-overlay {
-        background: radial-gradient(circle at 50% 44%, rgba(255, 255, 255, 0.52), rgba(206, 206, 220, 0.74));
-      }
-      .ny-overlay.in { opacity: 1; }
-      .ny-overlay.out { opacity: 0; }
-      .ny-card {
-        width: min(352px, 100%);
-        padding: 22px 26px 18px;
-        border-radius: 26px;
-        border: 1px solid var(--modal-border);
-        background: var(--modal-bg);
-        box-shadow: var(--modal-shadow);
-        cursor: default;
-        transform: translateY(18px) scale(0.96);
-        transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-      }
-      .ny-overlay.in .ny-card { transform: translateY(0) scale(1); }
-      .ny-head {
-        display: flex;
-        align-items: baseline;
-        justify-content: center;
-        gap: 8px;
-        font-size: 12.5px;
-        letter-spacing: 1.6px;
-        color: var(--text-dim);
-      }
-      .ny-head b {
-        font-size: 15px;
-        font-weight: 700;
-        letter-spacing: 0.5px;
-        color: var(--text);
-      }
-      .ny-stage {
-        position: relative;
-        height: 96px;
-        margin: 10px 0 14px;
-        perspective: 900px;
-      }
-      /* 翻页中缝：暗示日历纸张的分界 */
-      .ny-stage::after {
-        content: "";
-        position: absolute;
-        left: 10%;
-        right: 10%;
-        top: 50%;
-        height: 1px;
-        background: linear-gradient(90deg, transparent, var(--card-border-hover), transparent);
-      }
-      .ny-flipper {
-        position: absolute;
-        inset: 0;
-        transform-style: preserve-3d;
-        transition: transform 1.15s cubic-bezier(0.52, 0.02, 0.3, 1);
-      }
-      .ny-flipper.flipped { transform: rotateX(180deg); }
-      .ny-face {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 16px;
-        font-size: 60px;
-        font-weight: 800;
-        letter-spacing: 8px;
-        text-indent: 8px;
-        font-variant-numeric: tabular-nums;
-        backface-visibility: hidden;
-        -webkit-backface-visibility: hidden;
-      }
-      .ny-front {
-        color: var(--text-faint);
-        background: linear-gradient(180deg, var(--card), transparent);
-      }
-      .ny-back {
-        color: var(--text);
-        background: linear-gradient(180deg, rgba(91, 140, 255, 0.2), rgba(91, 140, 255, 0.04));
-        box-shadow: inset 0 0 0 1px var(--card-border);
-        transform: rotateX(180deg);
-      }
-      .ny-grid {
-        display: grid;
-        grid-template-columns: repeat(7, 1fr);
-        gap: 2px;
-        margin-bottom: 12px;
-        opacity: 0;
-        transition: opacity 0.6s ease 0.45s;
-      }
-      .ny-overlay.revealed .ny-grid { opacity: 1; }
-      .ny-grid span {
-        padding: 5px 0;
-        border-radius: 8px;
-        text-align: center;
-        font-size: 12.5px;
-        color: var(--text-faint);
-        font-variant-numeric: tabular-nums;
-      }
-      .ny-grid span.ny-week {
-        font-size: 11px;
-        letter-spacing: 0.5px;
-        color: var(--text-dim);
-      }
-      .ny-grid span.ny-today {
-        background: var(--accent);
-        color: #fff;
-        font-weight: 700;
-      }
-      .ny-foot {
-        text-align: center;
-        font-size: 13px;
-        letter-spacing: 3px;
-        text-indent: 3px;
-        color: var(--text-dim);
       }
 
       /* ===== 动画偏好：减少动态效果 ===== */
@@ -1245,6 +1381,16 @@
       </span>
     </a>
 
+    <button id="handoff-button" title="" aria-expanded="false" aria-controls="handoff-panel">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="2.5" y="4.5" width="12" height="9" rx="1.6"/>
+        <path d="M8.5 17.5h-5"/>
+        <path d="M6 13.5v4"/>
+        <rect x="16.5" y="9" width="5.5" height="10.5" rx="1.6"/>
+        <path d="M18.2 17.2h2.1"/>
+      </svg>
+    </button>
+
     <a id="github-button" href="https://github.com/Shiyuan-318/NeoWarp" title="">
       <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
@@ -1256,6 +1402,53 @@
         <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
       </svg>
     </button>
+
+    <!-- 多设备协同面板：显示在「多设备协同」按钮上方，不再单独开窗口 -->
+    <div id="handoff-panel" hidden role="dialog" aria-labelledby="handoff-panel-title">
+      <div class="hp-header">
+        <div class="hp-titles">
+          <div class="hp-title" id="handoff-panel-title"></div>
+          <div class="hp-subtitle" id="handoff-panel-subtitle"></div>
+        </div>
+        <button class="hp-close" id="handoff-panel-close" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 5l14 14M19 5L5 19"/>
+          </svg>
+        </button>
+      </div>
+      <div class="hp-qr-frame" id="handoff-qr-frame">
+        <span class="hp-corner tl"></span>
+        <span class="hp-corner tr"></span>
+        <span class="hp-corner bl"></span>
+        <span class="hp-corner br"></span>
+        <div class="hp-qr" id="handoff-qr"></div>
+      </div>
+      <div class="hp-status" id="handoff-status">
+        <span class="hp-dot" aria-hidden="true"></span>
+        <div class="hp-status-text">
+          <div class="hp-status-title" id="handoff-status-title"></div>
+          <div class="hp-status-sub" id="handoff-status-sub"></div>
+        </div>
+      </div>
+      <div class="hp-transfer" id="handoff-transfer" hidden>
+        <div class="hp-transfer-inner">
+          <div class="hp-transfer-head">
+            <div class="hp-transfer-name" id="handoff-transfer-name"></div>
+            <div class="hp-transfer-percent" id="handoff-transfer-percent">0%</div>
+          </div>
+          <div class="hp-transfer-state" id="handoff-transfer-state"></div>
+          <div class="hp-transfer-meta">
+            <span id="handoff-transfer-bytes"></span>
+            <span id="handoff-transfer-speed"></span>
+          </div>
+        </div>
+      </div>
+      <div class="hp-actions">
+        <button class="hp-btn" id="handoff-refresh" type="button"></button>
+        <button class="hp-btn" id="handoff-folder" type="button"></button>
+      </div>
+      <div class="hp-note" id="handoff-note"></div>
+    </div>
 
     <div class="modal-overlay" id="collab-modal">
       <div class="collab-card" role="dialog" aria-modal="true" aria-labelledby="collab-modal-title">
@@ -1331,6 +1524,37 @@
           cancel: '取消',
           settings: '设置',
           github: 'GitHub 仓库',
+          handoff: '多设备协同（手机接续）',
+          handoffPanelTitle: '多设备协同',
+          handoffPanelSubtitle: '用手机版 NeoWarp 扫码，把手机上的项目接续到这台电脑',
+          handoffStarting: '正在启动接续服务…',
+          handoffWaiting: '等待手机扫码…',
+          handoffConnected: '手机已连接',
+          handoffConnectedSub: '已建立局域网连接，等待手机端操作',
+          handoffOffer: '收到接续请求',
+          handoffOfferSub: '手机请求发送「{name}」，请在电脑上确认',
+          handoffApproved: '已同意接续，等待手机上传…',
+          handoffReceiving: '正在接收「{name}」…',
+          handoffReceived: '已接收「{name}」',
+          handoffOpening: '正在用编辑器打开…',
+          handoffOpened: '已用编辑器打开「{name}」',
+          handoffDenied: '已拒绝这次接续请求',
+          handoffCancelled: '手机端取消了这次接续',
+          handoffOfferExpired: '接续请求已超时',
+          handoffExpired: '二维码已过期，请点击「刷新二维码」',
+          handoffRefresh: '刷新二维码',
+          handoffFolder: '打开保存文件夹',
+          handoffClose: '关闭接续面板',
+          handoffNote: '文件会保存到「下载/NeoWarp Handoff」。关闭面板后二维码立即失效；大文件支持断点续传，并会校验 SHA-256。',
+          handoffStartFailed: '接续服务启动失败：{message}',
+          handoffQrFailed: '二维码生成失败，请刷新重试',
+          handoffNoAddress: '没有可用的局域网地址',
+          handoffTransferState: '传输中…',
+          handoffTransferPaused: '连接中断，等待手机重新连接后自动续传',
+          handoffTransferVerifying: '正在校验 SHA-256…',
+          handoffTransferDone: '传输完成',
+          handoffTransferError: '传输失败',
+          handoffError: '出错了：{message}',
           updateAvailable: '检测到新版本',
           viewReleases: '前往 GitHub Releases',
           recent: '最近项目',
@@ -1360,6 +1584,37 @@
           cancel: 'Cancel',
           settings: 'Settings',
           github: 'GitHub Repository',
+          handoff: 'Multi-device Handoff',
+          handoffPanelTitle: 'Multi-device Handoff',
+          handoffPanelSubtitle: 'Scan with NeoWarp Mobile to hand a project off to this computer',
+          handoffStarting: 'Starting handoff service…',
+          handoffWaiting: 'Waiting for the phone to scan…',
+          handoffConnected: 'Phone connected',
+          handoffConnectedSub: 'Local connection established, waiting for the phone',
+          handoffOffer: 'Handoff request received',
+          handoffOfferSub: 'The phone wants to send “{name}”. Please confirm on this computer.',
+          handoffApproved: 'Handoff accepted, waiting for the upload…',
+          handoffReceiving: 'Receiving “{name}”…',
+          handoffReceived: 'Received “{name}”',
+          handoffOpening: 'Opening in the editor…',
+          handoffOpened: 'Opened “{name}” in the editor',
+          handoffDenied: 'The handoff request was declined',
+          handoffCancelled: 'The phone cancelled this handoff',
+          handoffOfferExpired: 'The handoff request timed out',
+          handoffExpired: 'The QR code has expired. Click “Refresh QR Code”.',
+          handoffRefresh: 'Refresh QR Code',
+          handoffFolder: 'Open Save Folder',
+          handoffClose: 'Close handoff panel',
+          handoffNote: 'Files are saved to Downloads/NeoWarp Handoff. The QR code stops working when this panel closes. Large files support resuming and are verified with SHA-256.',
+          handoffStartFailed: 'Failed to start handoff: {message}',
+          handoffQrFailed: 'Failed to generate the QR code, please refresh',
+          handoffNoAddress: 'No LAN address available',
+          handoffTransferState: 'Transferring…',
+          handoffTransferPaused: 'Connection lost, waiting for the phone to resume',
+          handoffTransferVerifying: 'Verifying SHA-256…',
+          handoffTransferDone: 'Transfer complete',
+          handoffTransferError: 'Transfer failed',
+          handoffError: 'Something went wrong: {message}',
           updateAvailable: 'New version available',
           viewReleases: 'View GitHub Releases',
           recent: 'Recent Projects',
@@ -1538,7 +1793,7 @@
         parts.feDisp.setAttribute('scale', amount);
       }
 
-      const LG_SELECTOR = '.menu-button:not(#btn-collab-open-file):not(#btn-collab-new), .recent-item, #github-button, #settings-button, #update-capsule';
+      const LG_SELECTOR = '.menu-button:not(#btn-collab-open-file):not(#btn-collab-new), .recent-item, #github-button, #settings-button, #handoff-button, #update-capsule';
       let lgObserver = null;
 
       function lgApply(el) {
@@ -1853,10 +2108,13 @@
       document.getElementById('btn-collab-cancel').textContent = strings.cancel;
       const githubButton = document.getElementById('github-button');
       const settingsButton = document.getElementById('settings-button');
+      const handoffButton = document.getElementById('handoff-button');
       githubButton.title = strings.github;
       githubButton.setAttribute('aria-label', strings.github);
       settingsButton.title = strings.settings;
       settingsButton.setAttribute('aria-label', strings.settings);
+      handoffButton.title = strings.handoff;
+      handoffButton.setAttribute('aria-label', strings.handoff);
 
       // ===== 提示气泡 =====
       const toast = document.getElementById('toast');
@@ -1989,6 +2247,360 @@
         HomePreload.openSettings();
       });
 
+      // ===== 多设备协同（主页内嵌面板，显示在按钮上方） =====
+      const handoffPanel = document.getElementById('handoff-panel');
+      const handoffPanelClose = document.getElementById('handoff-panel-close');
+      const handoffQr = document.getElementById('handoff-qr');
+      const handoffStatus = document.getElementById('handoff-status');
+      const handoffStatusTitle = document.getElementById('handoff-status-title');
+      const handoffStatusSub = document.getElementById('handoff-status-sub');
+      const handoffTransfer = document.getElementById('handoff-transfer');
+      const handoffTransferName = document.getElementById('handoff-transfer-name');
+      const handoffTransferPercent = document.getElementById('handoff-transfer-percent');
+      const handoffTransferState = document.getElementById('handoff-transfer-state');
+      const handoffTransferBytes = document.getElementById('handoff-transfer-bytes');
+      const handoffTransferSpeed = document.getElementById('handoff-transfer-speed');
+      const handoffRefresh = document.getElementById('handoff-refresh');
+      const handoffFolder = document.getElementById('handoff-folder');
+      const handoffNote = document.getElementById('handoff-note');
+
+      const handoffPanelState = {
+        open: false,
+        expired: false,
+        busy: false,
+        // 每次开/关面板都递增：异步启动结果回来时据此丢弃过期会话
+        generation: 0,
+        pendingSize: 0,
+        expireTimer: null,
+        transfer: {
+          visible: false,
+          name: '',
+          current: 0,
+          total: 0,
+          lastBytes: 0,
+          lastTime: 0,
+          speed: 0
+        }
+      };
+
+      function handoffFormatBytes (bytes) {
+        const value = Number(bytes) || 0;
+        if (value < 1024) return value + ' B';
+        if (value < 1024 * 1024) return (value / 1024).toFixed(1) + ' KB';
+        if (value < 1024 * 1024 * 1024) return (value / 1024 / 1024).toFixed(1) + ' MB';
+        return (value / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+      }
+
+      function handoffFormat (template, name) {
+        return String(template || '').split('{name}').join(name || '');
+      }
+
+      function handoffApplyStrings () {
+        document.getElementById('handoff-panel-title').textContent = strings.handoffPanelTitle;
+        document.getElementById('handoff-panel-subtitle').textContent = strings.handoffPanelSubtitle;
+        handoffPanelClose.title = strings.handoffClose;
+        handoffPanelClose.setAttribute('aria-label', strings.handoffClose);
+        handoffRefresh.textContent = strings.handoffRefresh;
+        handoffFolder.textContent = strings.handoffFolder;
+        handoffNote.textContent = strings.handoffNote;
+      }
+
+      function handoffSetStatus (kind, title, sub) {
+        handoffStatus.className = 'hp-status' + (kind ? ' ' + kind : '');
+        handoffStatusTitle.textContent = title || '';
+        handoffStatusSub.textContent = sub || '';
+      }
+
+      function handoffSetQrPlaceholder (text) {
+        handoffQr.textContent = '';
+        const div = document.createElement('div');
+        div.className = 'placeholder';
+        div.textContent = text;
+        handoffQr.appendChild(div);
+      }
+
+      function handoffRenderQR (url) {
+        return HomePreload.getHandoffQRCode(url).then((svg) => {
+          handoffQr.innerHTML = svg;
+        }).catch(() => {
+          handoffSetQrPlaceholder(strings.handoffQrFailed);
+        });
+      }
+
+      function handoffSetTransferState (kind, label) {
+        handoffTransfer.className = 'hp-transfer' + (kind ? ' is-' + kind : '');
+        handoffTransferState.textContent = label || '';
+      }
+
+      function handoffRenderTransfer () {
+        const tr = handoffPanelState.transfer;
+        handoffTransfer.hidden = !tr.visible;
+        if (!tr.visible) return;
+        const percent = tr.total > 0 ? Math.min(100, Math.floor(tr.current * 100 / tr.total)) : 0;
+        handoffTransfer.style.setProperty('--hp-progress', String(percent));
+        handoffTransferPercent.textContent = percent + '%';
+        handoffTransferName.textContent = tr.name;
+        handoffTransferBytes.textContent =
+          handoffFormatBytes(tr.current) + ' / ' + handoffFormatBytes(tr.total);
+        handoffTransferSpeed.textContent = tr.speed > 0 ?
+          handoffFormatBytes(tr.speed) + '/s' : '';
+      }
+
+      function handoffUpdateTransfer (options) {
+        const tr = handoffPanelState.transfer;
+        if (options.fileName !== undefined) tr.name = options.fileName;
+        if (options.totalBytes > 0) tr.total = options.totalBytes;
+        if (options.currentBytes !== undefined) tr.current = options.currentBytes;
+        tr.visible = true;
+        if (options.resetSpeed) {
+          tr.lastBytes = tr.current;
+          tr.lastTime = Date.now();
+          tr.speed = 0;
+        } else if (tr.lastTime) {
+          const now = Date.now();
+          const deltaBytes = tr.current - tr.lastBytes;
+          const deltaTime = (now - tr.lastTime) / 1000;
+          if (deltaTime > 0 && deltaBytes >= 0) {
+            const instant = deltaBytes / deltaTime;
+            tr.speed = tr.speed > 0 ? tr.speed * 0.7 + instant * 0.3 : instant;
+          }
+          tr.lastBytes = tr.current;
+          tr.lastTime = now;
+        } else {
+          tr.lastBytes = tr.current;
+          tr.lastTime = Date.now();
+        }
+        handoffRenderTransfer();
+      }
+
+      function handoffHideTransfer () {
+        const tr = handoffPanelState.transfer;
+        tr.visible = false;
+        tr.name = '';
+        tr.current = 0;
+        tr.total = 0;
+        tr.speed = 0;
+        tr.lastBytes = 0;
+        tr.lastTime = 0;
+        handoffSetTransferState('', '');
+        handoffRenderTransfer();
+      }
+
+      function handoffScheduleExpiry (expiresAt) {
+        clearTimeout(handoffPanelState.expireTimer);
+        if (!expiresAt) return;
+        const remaining = Math.max(0, expiresAt - Date.now());
+        handoffPanelState.expireTimer = setTimeout(() => {
+          if (!handoffPanelState.open) return;
+          handoffPanelState.expired = true;
+          handoffSetStatus('error', strings.handoffExpired, '');
+        }, remaining + 500);
+      }
+
+      function handoffApplySession (result) {
+        const primaryURL = (result.urls || [])[0] || '';
+        handoffRefresh.disabled = false;
+        handoffSetStatus('active', strings.handoffWaiting, '');
+        if (primaryURL) {
+          handoffRenderQR(primaryURL);
+        } else {
+          handoffSetQrPlaceholder(strings.handoffNoAddress);
+        }
+        handoffScheduleExpiry(result.expiresAt);
+      }
+
+      function handoffRequestSession (restart) {
+        const generation = ++handoffPanelState.generation;
+        handoffPanelState.busy = true;
+        handoffPanelState.expired = false;
+        handoffPanelState.pendingSize = 0;
+        handoffRefresh.disabled = true;
+        handoffApplyStrings();
+        handoffSetStatus('active', strings.handoffStarting, '');
+        handoffSetQrPlaceholder(strings.handoffStarting);
+        handoffHideTransfer();
+        const request = restart ? HomePreload.restartHandoff() : HomePreload.startHandoff();
+        request.then((result) => {
+          // 面板已关闭或又发起了新会话：这个结果作废（主进程侧的 stop 已由关闭流程发出）
+          if (generation !== handoffPanelState.generation || !handoffPanelState.open) return;
+          if (result && result.success) {
+            handoffApplySession(result);
+          } else {
+            handoffSetStatus('error', strings.handoffStartFailed.split('{message}').join(
+              (result && result.error) || ''), '');
+            handoffSetQrPlaceholder(strings.handoffQrFailed);
+            handoffRefresh.disabled = false;
+          }
+        }).catch((error) => {
+          if (generation !== handoffPanelState.generation || !handoffPanelState.open) return;
+          handoffSetStatus('error', strings.handoffError.split('{message}').join(
+            String(error && error.message ? error.message : error)), '');
+          handoffRefresh.disabled = false;
+        }).finally(() => {
+          if (generation === handoffPanelState.generation) {
+            handoffPanelState.busy = false;
+          }
+        });
+      }
+
+      function openHandoffPanel () {
+        if (handoffPanelState.open) return;
+        handoffPanelState.open = true;
+        handoffPanelState.busy = false;
+        handoffPanel.hidden = false;
+        handoffButton.setAttribute('aria-expanded', 'true');
+        handoffApplyStrings();
+        handoffPanelClose.focus();
+        handoffRequestSession(false);
+      }
+
+      function closeHandoffPanel () {
+        if (!handoffPanelState.open) return;
+        handoffPanelState.open = false;
+        handoffPanelState.busy = false;
+        // 让仍在飞行的启动结果作废
+        handoffPanelState.generation++;
+        handoffPanel.hidden = true;
+        handoffButton.setAttribute('aria-expanded', 'false');
+        clearTimeout(handoffPanelState.expireTimer);
+        // 关闭面板等于作废二维码：停服务并让令牌立即失效
+        HomePreload.stopHandoff().catch(() => {});
+      }
+
+      function toggleHandoffPanel () {
+        if (handoffPanelState.open) {
+          closeHandoffPanel();
+        } else {
+          openHandoffPanel();
+        }
+      }
+
+      handoffButton.addEventListener('click', () => {
+        toggleHandoffPanel();
+      });
+
+      handoffPanelClose.addEventListener('click', closeHandoffPanel);
+
+      handoffRefresh.addEventListener('click', () => {
+        if (handoffPanelState.busy) return;
+        handoffRequestSession(true);
+      });
+
+      handoffFolder.addEventListener('click', () => {
+        HomePreload.openHandoffFolder().catch(() => {});
+      });
+
+      document.addEventListener('click', (event) => {
+        if (!handoffPanelState.open) return;
+        if (handoffPanel.contains(event.target) || handoffButton.contains(event.target)) return;
+        closeHandoffPanel();
+      });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && handoffPanelState.open) {
+          closeHandoffPanel();
+        }
+      });
+
+      if (HomePreload.onHandoffStatus) {
+        HomePreload.onHandoffStatus((status) => {
+          if (!status || !handoffPanelState.open || handoffPanelState.expired) return;
+          const name = status.fileName || '';
+          switch (status.type) {
+            case 'client-connected':
+              handoffSetStatus('active', strings.handoffConnected, strings.handoffConnectedSub);
+              break;
+            case 'offer':
+              handoffPanelState.pendingSize = status.sizeBytes || 0;
+              handoffSetStatus('active', strings.handoffOffer,
+                handoffFormat(strings.handoffOfferSub, name));
+              break;
+            case 'offer-approved':
+              handoffSetStatus('active', strings.handoffApproved, '');
+              handoffUpdateTransfer({
+                fileName: name,
+                totalBytes: handoffPanelState.pendingSize,
+                currentBytes: 0,
+                resetSpeed: true
+              });
+              handoffSetTransferState('active', strings.handoffTransferState);
+              break;
+            case 'receiving':
+              handoffSetStatus('active', handoffFormat(strings.handoffReceiving, name), '');
+              handoffUpdateTransfer({
+                fileName: name,
+                totalBytes: status.sizeBytes || 0,
+                currentBytes: status.receivedBytes || 0,
+                resetSpeed: true
+              });
+              handoffSetTransferState('active', strings.handoffTransferState);
+              break;
+            case 'transfer-progress':
+              handoffUpdateTransfer({
+                fileName: name,
+                totalBytes: status.totalBytes,
+                currentBytes: status.currentBytes
+              });
+              handoffSetTransferState('active', strings.handoffTransferState);
+              break;
+            case 'transfer-interrupted':
+              handoffUpdateTransfer({
+                fileName: name,
+                totalBytes: status.totalBytes,
+                currentBytes: status.currentBytes
+              });
+              handoffSetTransferState('paused', strings.handoffTransferPaused);
+              handoffSetStatus('warning', strings.handoffTransferPaused, '');
+              break;
+            case 'verifying':
+              handoffUpdateTransfer({
+                fileName: name,
+                totalBytes: status.sizeBytes || 0,
+                currentBytes: status.sizeBytes || 0
+              });
+              handoffSetTransferState('verifying', strings.handoffTransferVerifying);
+              break;
+            case 'received':
+              handoffUpdateTransfer({
+                fileName: name,
+                totalBytes: status.sizeBytes || 0,
+                currentBytes: status.sizeBytes || 0
+              });
+              handoffSetTransferState('done', strings.handoffTransferDone);
+              handoffSetStatus('success', handoffFormat(strings.handoffReceived, name),
+                strings.handoffOpening);
+              break;
+            case 'opened':
+              handoffSetStatus('success', handoffFormat(strings.handoffOpened, name), '');
+              break;
+            case 'open-failed':
+              handoffSetStatus('error', strings.handoffOpening, status.message || '');
+              break;
+            case 'offer-denied':
+              handoffHideTransfer();
+              handoffSetStatus('error', strings.handoffDenied, '');
+              break;
+            case 'offer-cancelled':
+              handoffHideTransfer();
+              handoffSetStatus('error', strings.handoffCancelled, '');
+              break;
+            case 'offer-expired':
+              handoffHideTransfer();
+              handoffSetStatus('error', strings.handoffOfferExpired, '');
+              break;
+            case 'error':
+              if (handoffPanelState.transfer.visible) {
+                handoffSetTransferState('error', strings.handoffTransferError);
+              }
+              handoffSetStatus('error', strings.handoffError.split('{message}').join(
+                status.message || ''), '');
+              break;
+            default:
+              break;
+          }
+        });
+      }
+
       // ===== "检测到新版本"胶囊 =====
       // 启动时的每日检测由主进程完成；这里加载时拉取一次结果，
       // 并监听广播（检测完成 / 桌面设置手动检查后）即时刷新。
@@ -2029,9 +2641,10 @@
       //   · 10-01 国庆节    ：正中心偏下，粒子汇聚成天安门
       //   · 10-24 程序员节  ：左下角，绿色粒子组成像素风「1024」
       //   · 春节（除夕～正月初七）：顶部交错垂挂的灯笼 + 烟花粒子
-      //   · 01-01 元旦      ：当天首次打开时播放日历翻页（上一年 → 新一年）
+      //   · 01-01 元旦      ：当天首次打开时，全屏烟花 + 粒子汇聚成新年份
       // 只有命中的日子才会创建画布与动画，其余日子页面元素与原来完全一致。
-      // 日期按本机时区判断；控制台执行 NeoWarpFestive.replay(true) 可重播。
+      // 日期按本机时区判断；控制台执行 NeoWarpFestive.replay(true) 可重播；
+      // 元旦效果播完会自动移除画布，其余彩蛋常驻。
       // ============================================================
       const Festive = (function () {
         'use strict';
@@ -2074,7 +2687,7 @@
           if (month === 10 && day === 1) list.push('nationalDay');
           if (month === 10 && day === 24) list.push('pixel1024');
           if (inSpringFestival(date)) list.push('springFestival');
-          if (month === 1 && day === 1) list.push('newYearFlip');
+          if (month === 1 && day === 1) list.push('newYear');
           return list;
         }
 
@@ -2695,9 +3308,12 @@
           return { layout: layout, update: update, draw: draw };
         }
 
-        // ---------- 元旦翻页日历 ----------
-        const NEW_YEAR_STORE = 'neowarp.home.newYearFlip';
-        let calendar = null;
+        // ---------- 场景四：元旦烟花 + 粒子年份 ----------
+        // 当天首次打开主页：全屏燃放约 2 秒烟花，随后粒子在天空中汇聚成
+        // 新年份数字，停留片刻后化作光尘消散。纯画布效果，不弹窗、不遮挡操作。
+        const NEW_YEAR_STORE = 'neowarp.home.newYear';
+        const NEW_YEAR_SHOW_MS = 9600;
+        let showTimer = null;
 
         function readStore(key) {
           try { return window.localStorage.getItem(key); } catch (err) { return null; }
@@ -2705,84 +3321,432 @@
         function writeStore(key, value) {
           try { window.localStorage.setItem(key, value); } catch (err) { /* 无痕模式等：忽略 */ }
         }
-        function el(tag, cls, text) {
-          const node = document.createElement(tag);
-          if (cls) node.className = cls;
-          if (text !== undefined) node.textContent = text;
-          return node;
-        }
 
-        function closeCalendar(immediate) {
-          const state = calendar;
-          if (!state) return;
-          calendar = null;
-          for (let i = 0; i < state.timers.length; i++) clearTimeout(state.timers[i]);
-          document.removeEventListener('keydown', state.onKey);
-          const overlay = state.overlay;
-          if (immediate) {
-            if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
-            return;
-          }
-          overlay.classList.add('out');
-          setTimeout(() => {
-            if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
-          }, 520);
-        }
+        function createNewYearShow(year) {
+          const FORM_AT = 2.1;      // 烟花谢幕，年份由爆裂光点汇聚而成
+          const HOLD_END = 6;       // 停留结束，开始消散
+          const FADE_END = 7.7;     // 完全消散
+          const word = String(year);
+          const FONT_STACK = '"Segoe UI", "PingFang SC", "Microsoft YaHei", Arial, sans-serif';
+          const GOLD = ['255, 196, 96', '255, 222, 150', '255, 242, 205'];
+          const COOL = ['150, 205, 255', '205, 170, 255', '255, 170, 120'];
 
-        function playNewYearFlip(year) {
-          closeCalendar(true);
-          const previous = year - 1;
-          const overlay = el('div', 'ny-overlay');
-          const card = el('div', 'ny-card');
+          let w = 0;
+          let h = 0;
+          let center = { x: 0, y: 0, r: 0 };
+          let targets = [];
+          let baseSize = 2.4;
+          let lastBase = 0;
+          let core = null;
+          let dust = null;
+          let fade = 1;
+          let dissolving = false;
+          let rockets = [];
+          let sparks = [];
+          let flashes = [];
+          let nextLaunch = 0.1;
+          let opened = false;
 
-          const head = el('div', 'ny-head');
-          head.appendChild(el('b', null, lang === 'zh' ? '1 月 1 日' : 'January 1'));
-          head.appendChild(el('span', null, lang === 'zh' ? '元旦' : "New Year's Day"));
-          card.appendChild(head);
+          // 用真实字体采样年份轮廓：比像素字体平滑，粒子可以排得更密
+          function sampleTargets() {
+            const fontPx = clamp(Math.min(w * 0.21, h * 0.22), 64, 200);
+            const cv = document.createElement('canvas');
+            const font = '800 ' + fontPx + 'px ' + FONT_STACK;
+            const measure = cv.getContext('2d');
+            measure.font = font;
+            const textW = measure.measureText(word).width;
+            const pad = Math.ceil(fontPx * 0.2);
+            cv.width = Math.ceil(textW) + pad * 2;
+            cv.height = Math.ceil(fontPx * 1.32) + pad * 2;
+            const g = cv.getContext('2d', { willReadFrequently: true });
+            g.font = font;
+            g.textAlign = 'center';
+            g.textBaseline = 'middle';
+            g.fillStyle = '#fff';
+            g.fillText(word, cv.width / 2, cv.height / 2);
 
-          // 年份翻页：正面是上一年，翻过去露出新一年
-          const stage = el('div', 'ny-stage');
-          const flipper = el('div', 'ny-flipper');
-          flipper.appendChild(el('div', 'ny-face ny-front', String(previous)));
-          flipper.appendChild(el('div', 'ny-face ny-back', String(year)));
-          stage.appendChild(flipper);
-          card.appendChild(stage);
-
-          // 一月日历：1 号高亮
-          const grid = el('div', 'ny-grid');
-          const weeks = lang === 'zh'
-            ? ['日', '一', '二', '三', '四', '五', '六']
-            : ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-          for (let i = 0; i < weeks.length; i++) grid.appendChild(el('span', 'ny-week', weeks[i]));
-          const offset = new Date(year, 0, 1).getDay();
-          for (let i = 0; i < offset; i++) grid.appendChild(el('span'));
-          for (let d = 1; d <= 31; d++) grid.appendChild(el('span', d === 1 ? 'ny-today' : null, String(d)));
-          card.appendChild(grid);
-
-          card.appendChild(el('div', 'ny-foot', lang === 'zh' ? '新年快乐' : 'Happy New Year'));
-          overlay.appendChild(card);
-          document.body.appendChild(overlay);
-
-          const state = {
-            overlay: overlay,
-            timers: [],
-            onKey: (event) => {
-              if (event.key === 'Escape') closeCalendar();
+            const img = g.getImageData(0, 0, cv.width, cv.height).data;
+            const step = Math.max(2.4, fontPx / 46);
+            const pts = [];
+            for (let y = 0; y < cv.height; y += step) {
+              for (let x = 0; x < cv.width; x += step) {
+                if (img[((y | 0) * cv.width + (x | 0)) * 4 + 3] > 150) pts.push({ x: x, y: y });
+              }
             }
-          };
-          calendar = state;
+            // 等距抽稀到 1200 个以内；同尺寸重复布局时数量稳定，便于平滑重排
+            const stride = Math.max(1, Math.ceil(pts.length / 1200));
+            const keep = [];
+            for (let i = 0; i < pts.length; i += stride) keep.push(pts[i]);
 
-          requestAnimationFrame(() => {
-            if (calendar !== state) return;
-            overlay.classList.add('in');
-            state.timers.push(setTimeout(() => {
-              flipper.classList.add('flipped');
-              overlay.classList.add('revealed');
-            }, 900));
-            state.timers.push(setTimeout(() => closeCalendar(), 6500));
-          });
-          overlay.addEventListener('click', () => closeCalendar());
-          document.addEventListener('keydown', state.onKey);
+            // 适配屏幕：约占屏宽 62%、屏高 28%，且尽量落在面板上方
+            const sc = Math.min(1, (w * 0.62) / cv.width, (h * 0.28) / cv.height);
+            const gw = cv.width * sc;
+            const gh = cv.height * sc;
+            const cx = w / 2;
+            let cy = h * 0.235;
+            const panel = uiMask();
+            if (panel) {
+              const limit = panel.top - gh / 2 - 16;
+              if (cy > limit) cy = Math.max(gh / 2 + 14, limit);
+            }
+            baseSize = clamp(fontPx * sc * 0.018, 1.3, 3.2);
+
+            const list = [];
+            for (let i = 0; i < keep.length; i++) {
+              const p = keep[i];
+              const warm = GOLD[(Math.random() * GOLD.length) | 0];
+              list.push({
+                x: cx - gw / 2 + p.x * sc,
+                y: cy - gh / 2 + p.y * sc,
+                rgb: Math.random() < 0.12 ? COOL[(Math.random() * COOL.length) | 0] : warm
+              });
+            }
+            return { list: list, cx: cx, cy: cy, r: gw * 0.45 };
+          }
+
+          function dustTargets() {
+            const out = [];
+            for (let i = 0; i < targets.length; i += 2) {
+              const t = targets[i];
+              out.push({
+                x: t.x + rand(-7, 7),
+                y: t.y + rand(-7, 7),
+                rgb: t.rgb
+              });
+            }
+            return out;
+          }
+
+          // 年份不是凭空出现：由中心的一朵大烟花炸开，光点再被吸到字形上
+          function ignite() {
+            const scale = clamp(Math.min(w, h) / 800, 0.7, 1.3);
+            const bx = center.x + rand(-w * 0.015, w * 0.015);
+            const by = center.y + rand(-h * 0.008, h * 0.008);
+            core = [];
+            for (let i = 0; i < targets.length; i++) {
+              const t = targets[i];
+              const angle = rand(0, TAU);
+              const speed = rand(90, 470) * scale;
+              const size = baseSize * rand(0.7, 1.35);
+              core.push({
+                tx: t.x, ty: t.y, rgb: t.rgb,
+                x: bx + rand(-10, 10), y: by + rand(-10, 10),
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed * 0.9,
+                ph: rand(0, TAU), f: rand(0.5, 1.4), amp: rand(0.7, 1.6),
+                baseSize: size, size: size,
+                alpha: rand(0.6, 1)
+              });
+            }
+            dust = [];
+            const dts = dustTargets();
+            for (let i = 0; i < dts.length; i++) {
+              const t = dts[i];
+              const angle = rand(0, TAU);
+              const speed = rand(60, 340) * scale;
+              dust.push({
+                tx: t.x, ty: t.y, rgb: t.rgb,
+                x: bx + rand(-16, 16), y: by + rand(-16, 16),
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed * 0.9,
+                ph: rand(0, TAU), f: rand(0.5, 1.6), amp: rand(1.5, 3.4),
+                baseSize: baseSize * 0.55, size: baseSize * 0.55,
+                alpha: rand(0.35, 0.7)
+              });
+            }
+            flashes.push({ x: bx, y: by, life: 0, ttl: 0.55, r: 130 * scale, rgb: '255, 226, 160' });
+          }
+
+          function layout(width, height, keep) {
+            w = width;
+            h = height;
+            const sample = sampleTargets();
+            targets = sample.list;
+            center = { x: sample.cx, y: sample.cy, r: sample.r };
+
+            const ratio = lastBase ? baseSize / lastBase : 0;
+            lastBase = baseSize;
+            if (STILL) {
+              // 减少动态效果：直接摆出静态年份与几朵烟花
+              core = fieldFrom(targets, { spread: 0, amp: 0, size: baseSize, alpha: 0.95 });
+              dust = fieldFrom(dustTargets(), { spread: 0, amp: 0, size: baseSize * 0.55, alpha: 0.5 });
+              fade = 1;
+              dissolving = false;
+              if (!keep) {
+                rockets = [];
+                sparks = [];
+                flashes = [];
+                burst(w * 0.26, h * 0.16, 'peony');
+                burst(w * 0.74, h * 0.12, 'ring');
+                burst(w * 0.5, h * 0.08, 'willow');
+                for (let i = 0; i < 40; i++) stepSparks(1 / 60);
+              }
+            } else if (keep && core && core.length === targets.length) {
+              // 面板尺寸变化：年份平滑移到新位置，不打断正在播放的烟花
+              retargetField(core, targets, ratio);
+              if (dust && dust.length === Math.ceil(targets.length / 2)) {
+                retargetField(dust, dustTargets(), ratio);
+              }
+            } else if (!keep) {
+              core = null;
+              dust = null;
+              fade = 1;
+              dissolving = false;
+              rockets = [];
+              sparks = [];
+              flashes = [];
+              nextLaunch = 0.1;
+              opened = false;
+            }
+          }
+
+          function launch() {
+            rockets.push({
+              x: rand(w * 0.1, w * 0.9),
+              y: h * 0.74,
+              vx: rand(-26, 26),
+              vy: -rand(460, 600) * clamp(Math.min(w, h) / 800, 0.7, 1.25),
+              ty: rand(h * 0.05, h * 0.3)
+            });
+          }
+
+          // kind: peony 牡丹 / ring 环形 / willow 垂柳 / crackle 碎金
+          function burst(x, y, kind) {
+            const warm = ['255, 214, 120', '255, 170, 70', '255, 238, 176'];
+            const cool = ['130, 200, 255', '198, 164, 255', '255, 130, 160'];
+            const scale = clamp(Math.min(w, h) / 800, 0.6, 1.35);
+            const palette = Math.random() < 0.45 ? cool : warm;
+            const main = palette[(Math.random() * palette.length) | 0];
+            let count = 110 + ((Math.random() * 50) | 0);
+            let speedLo = 70;
+            let speedHi = 250;
+            let lifeLo = 0.9;
+            let lifeHi = 1.6;
+            let grav = 62;
+            let trail = 0.035;
+            let radiusLo = 1.3;
+            let radiusHi = 2.8;
+            let crackle = false;
+            if (kind === 'ring') {
+              count = 120;
+              lifeLo = 1.1;
+              lifeHi = 1.4;
+              grav = 40;
+            } else if (kind === 'willow') {
+              count = 95;
+              speedLo = 60;
+              speedHi = 190;
+              lifeLo = 1.7;
+              lifeHi = 2.4;
+              grav = 100;
+              trail = 0.06;
+            } else if (kind === 'crackle') {
+              count = 150;
+              speedLo = 40;
+              speedHi = 190;
+              lifeLo = 0.35;
+              lifeHi = 0.8;
+              grav = 26;
+              radiusLo = 0.8;
+              radiusHi = 1.8;
+              crackle = true;
+            }
+            const life = rand(lifeLo, lifeHi);
+            for (let i = 0; i < count; i++) {
+              const angle = rand(0, TAU);
+              const speed = kind === 'ring'
+                ? (165 + rand(-10, 10)) * scale
+                : rand(speedLo, speedHi) * scale;
+              const rgb = kind === 'ring'
+                ? (i % 3 === 0 ? '255, 240, 205' : main)
+                : (Math.random() < 0.25 ? '255, 240, 205' : main);
+              sparks.push({
+                x: x, y: y,
+                vx: Math.cos(angle) * speed,
+                vy: Math.sin(angle) * speed * 0.92,
+                life: 0,
+                ttl: life * rand(0.75, 1.25),
+                r: rand(radiusLo, radiusHi),
+                rgb: rgb,
+                flick: rand(0, TAU),
+                flickAmp: crackle,
+                grav: grav,
+                trail: trail
+              });
+            }
+            flashes.push({ x: x, y: y, life: 0, ttl: 0.32, r: 60 * scale, rgb: '255, 236, 180' });
+          }
+
+          function stepSparks(dt) {
+            const drag = 1 - 0.85 * dt;
+            for (let i = sparks.length - 1; i >= 0; i--) {
+              const s = sparks[i];
+              s.life += dt;
+              if (s.life >= s.ttl) {
+                sparks.splice(i, 1);
+                continue;
+              }
+              s.vy += s.grav * dt;
+              s.vx *= drag;
+              s.vy *= drag;
+              s.x += s.vx * dt;
+              s.y += s.vy * dt;
+            }
+          }
+
+          // 消散阶段：保留一点初速度，光点缓缓上浮
+          function stepDrift(list, dt, damp) {
+            const d = 1 - damp * dt;
+            for (let i = 0; i < list.length; i++) {
+              const p = list[i];
+              p.vx *= d;
+              p.vy *= d;
+              p.x += p.vx * dt;
+              p.y += p.vy * dt;
+            }
+          }
+
+          function startDissolve() {
+            dissolving = true;
+            const all = core.concat(dust || []);
+            for (let i = 0; i < all.length; i++) {
+              const p = all[i];
+              p.vx = p.vx * 0.3 + rand(-26, 26);
+              p.vy = p.vy * 0.3 + rand(-70, -16);
+            }
+            burst(w * rand(0.16, 0.28), h * rand(0.12, 0.22), 'willow');
+            burst(w * rand(0.72, 0.84), h * rand(0.1, 0.2), 'crackle');
+          }
+
+          function update(dt, t) {
+            if (STILL) return;
+            if (!opened) {
+              opened = true;
+              // 开场齐射：打开主页立刻能看到烟花，不用等火箭升空
+              burst(w * 0.28, h * 0.17, 'peony');
+              burst(w * 0.7, h * 0.12, 'ring');
+              burst(w * 0.5, h * 0.08, 'willow');
+            }
+            // 汇聚开始后停火，避免烟花盖住年份
+            if (t < FORM_AT) {
+              nextLaunch -= dt;
+              if (nextLaunch <= 0) {
+                launch();
+                nextLaunch = rand(0.22, 0.5);
+              }
+            }
+            for (let i = rockets.length - 1; i >= 0; i--) {
+              const r = rockets[i];
+              r.vy += 130 * dt;
+              r.x += r.vx * dt;
+              r.y += r.vy * dt;
+              sparks.push({
+                x: r.x + rand(-1.8, 1.8), y: r.y,
+                vx: rand(-15, 15), vy: rand(-6, 34),
+                life: 0, ttl: rand(0.22, 0.45), r: rand(0.9, 1.9),
+                rgb: '255, 204, 122', flick: rand(0, TAU),
+                flickAmp: false, grav: 0, trail: 0.04
+              });
+              if (r.vy >= -70 || r.y <= r.ty) {
+                const roll = Math.random();
+                burst(r.x, r.y, roll < 0.18 ? 'ring' : roll < 0.34 ? 'willow' : roll < 0.6 ? 'crackle' : 'peony');
+                rockets.splice(i, 1);
+              }
+            }
+            stepSparks(dt);
+            for (let i = flashes.length - 1; i >= 0; i--) {
+              flashes[i].life += dt;
+              if (flashes[i].life >= flashes[i].ttl) flashes.splice(i, 1);
+            }
+            if (sparks.length > 720) sparks.splice(0, sparks.length - 720);
+
+            if (!core && targets.length && t >= FORM_AT) ignite();
+            if (!core) return;
+            if (!dissolving) {
+              stepField(core, dt, t, 34, 9.5);
+              if (dust) stepField(dust, dt, t, 20, 7.5);
+              // 停留期间零星金色浮尘，让画面保持呼吸感
+              if (t > FORM_AT + 0.8 && Math.random() < dt * 6) {
+                const angle = rand(0, TAU);
+                const rr = center.r * rand(0.55, 1.1);
+                sparks.push({
+                  x: center.x + Math.cos(angle) * rr,
+                  y: center.y + Math.sin(angle) * rr * 0.5,
+                  vx: rand(-8, 8), vy: rand(-34, -10),
+                  life: 0, ttl: rand(0.5, 1.1), r: rand(0.9, 1.8),
+                  rgb: '255, 214, 140', flick: rand(0, TAU),
+                  flickAmp: true, grav: -6, trail: 0.03
+                });
+              }
+              if (t >= HOLD_END) startDissolve();
+            }
+            if (dissolving) {
+              fade = clamp(1 - (t - HOLD_END) / (FADE_END - HOLD_END), 0, 1);
+              stepDrift(core, dt, 1.2);
+              if (dust) stepDrift(dust, dt, 1.5);
+            }
+          }
+
+          function draw(ctx, t) {
+            ctx.globalCompositeOperation = 'lighter';
+            const m = uiMask();
+            for (let i = 0; i < sparks.length; i++) {
+              const s = sparks[i];
+              const k = 1 - s.life / s.ttl;
+              const dim = maskAlpha(m, s.x, s.y);
+              const flick = s.flickAmp
+                ? 0.55 + 0.45 * Math.sin(t * 26 + s.flick)
+                : 0.78 + 0.22 * Math.sin(t * 19 + s.flick);
+              glow(ctx, s.rgb, s.x, s.y, s.r * (1 + 1.1 * k), k * k * 0.9 * flick * dim);
+              if (s.vx * s.vx + s.vy * s.vy > 420) {
+                ctx.globalAlpha = k * 0.3 * flick * dim;
+                ctx.strokeStyle = 'rgba(' + s.rgb + ',1)';
+                ctx.lineWidth = Math.max(0.8, s.r * 0.55);
+                ctx.beginPath();
+                ctx.moveTo(s.x, s.y);
+                ctx.lineTo(s.x - s.vx * s.trail, s.y - s.vy * s.trail);
+                ctx.stroke();
+              }
+            }
+            for (let i = 0; i < flashes.length; i++) {
+              const f = flashes[i];
+              const k = 1 - f.life / f.ttl;
+              glow(ctx, f.rgb, f.x, f.y, f.r * (1.35 - 0.85 * k), 0.35 * k * k);
+            }
+            for (let i = 0; i < rockets.length; i++) {
+              glow(ctx, '255, 218, 132', rockets[i].x, rockets[i].y, 3.8, 0.85);
+            }
+            if (core && fade > 0.01) {
+              const pulse = 0.9 + 0.1 * Math.sin(t * 1.3);
+              glow(ctx, '255, 190, 108', center.x, center.y, center.r * 1.15, 0.09 * fade * pulse);
+              glow(ctx, '255, 222, 164', center.x, center.y, center.r * 0.58, 0.07 * fade * pulse);
+              // 一道缓慢扫过字面的高光
+              const sweep = dissolving
+                ? -1e4
+                : center.x - center.r + (((t - FORM_AT) % 3.4) / 3.4) * center.r * 2;
+              for (let i = 0; i < core.length; i++) {
+                const p = core[i];
+                const dx = p.x - sweep;
+                const boost = dx * dx < 12000 ? Math.exp(-(dx * dx) / 12000) * 0.45 : 0;
+                const tw = 0.72 + 0.28 * Math.sin(t * (1 + p.f) + p.ph * 2.3);
+                const a = p.alpha * fade * maskAlpha(m, p.x, p.y);
+                glow(ctx, p.rgb, p.x, p.y, p.size * 3, a * (0.3 * tw + boost));
+                ctx.fillStyle = 'rgb(' + p.rgb + ')';
+                ctx.globalAlpha = clamp(a * (0.5 + 0.5 * tw) * (0.85 + boost), 0, 1);
+                ctx.fillRect(p.x - p.size * 0.32, p.y - p.size * 0.32, p.size * 0.64, p.size * 0.64);
+              }
+              if (dust) {
+                for (let i = 0; i < dust.length; i++) {
+                  const p = dust[i];
+                  glow(ctx, p.rgb, p.x, p.y, p.size * 1.8,
+                    p.alpha * (0.5 + 0.5 * Math.sin(t * 1.7 + p.ph * 2.3)) * fade * maskAlpha(m, p.x, p.y));
+                }
+              }
+            }
+            ctx.globalAlpha = 1;
+          }
+
+          return { layout: layout, update: update, draw: draw };
         }
 
         // ---------- 画布与主循环 ----------
@@ -2856,6 +3820,10 @@
         }
 
         function teardown() {
+          if (showTimer) {
+            clearTimeout(showTimer);
+            showTimer = null;
+          }
           if (rafId) {
             cancelAnimationFrame(rafId);
             rafId = 0;
@@ -2871,19 +3839,20 @@
           ctx = null;
           scenes = [];
           clock = 0;
-          closeCalendar(true);
         }
 
-        function build(canvasEffects) {
+        function build(effects) {
           layer = createLayer();
           ctx = layer.getContext('2d');
-          for (let i = 0; i < canvasEffects.length; i++) {
-            const name = canvasEffects[i];
+          for (let i = 0; i < effects.length; i++) {
+            const name = effects[i];
             if (name === 'nationalDay') scenes.push(createGate());
             else if (name === 'pixel1024') {
               scenes.push(createPixelWord('1024', { rgb: '70, 240, 140', glow: '40, 210, 120', dust: '120, 245, 175' }));
             } else if (name === 'springFestival') {
               scenes.push(createSpringFestival());
+            } else if (name === 'newYear') {
+              scenes.push(createNewYearShow(new Date().getFullYear()));
             }
           }
           resize();
@@ -2905,14 +3874,21 @@
           const key = dateKey(now);
           if (!force && key === currentKey) return;
           const effects = effectsFor(now);
-          const canvasEffects = effects.filter((name) => name !== 'newYearFlip');
+          // 元旦只在当天首次打开主页时播放；已播过则连场景都不创建
+          const playNewYear = effects.indexOf('newYear') >= 0 && (force || readStore(NEW_YEAR_STORE) !== key);
+          const active = effects.filter((name) => name !== 'newYear' || playNewYear);
           teardown();
           currentKey = key;
-          if (canvasEffects.length) build(canvasEffects);
-          if (effects.indexOf('newYearFlip') >= 0 && (force || readStore(NEW_YEAR_STORE) !== key)) {
-            // 只在当天第一次打开主页时播放
+          if (active.length) build(active);
+          if (playNewYear) {
             writeStore(NEW_YEAR_STORE, key);
-            playNewYearFlip(now.getFullYear());
+            // 播完自动移除画布；当天没有其他彩蛋时才会整体拆除
+            if (active.length === 1) {
+              showTimer = setTimeout(() => {
+                showTimer = null;
+                teardown();
+              }, NEW_YEAR_SHOW_MS);
+            }
           }
         }
 

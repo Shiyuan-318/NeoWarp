@@ -2142,6 +2142,54 @@
 
             <div class="setting-row">
               <div class="row-icon icon-teal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+              </div>
+              <div class="setting-info">
+                <div class="setting-label assoc-np1-label"></div>
+                <div class="setting-desc assoc-np1-desc"></div>
+              </div>
+              <div class="setting-control">
+                <label class="toggle">
+                  <input type="checkbox" class="assoc-checkbox" data-ext="np1" autocomplete="off">
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="row-icon icon-teal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+              </div>
+              <div class="setting-info">
+                <div class="setting-label assoc-npnp-label"></div>
+                <div class="setting-desc assoc-npnp-desc"></div>
+              </div>
+              <div class="setting-control">
+                <label class="toggle">
+                  <input type="checkbox" class="assoc-checkbox" data-ext="npnp" autocomplete="off">
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="row-icon icon-teal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              </div>
+              <div class="setting-info">
+                <div class="setting-label assoc-viewsb3-label"></div>
+                <div class="setting-desc assoc-viewsb3-desc"></div>
+              </div>
+              <div class="setting-control">
+                <label class="toggle">
+                  <input type="checkbox" class="assoc-checkbox" data-ext="viewsb3" autocomplete="off">
+                  <span class="toggle-slider"></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="row-icon icon-teal">
                 <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
               </div>
               <div class="setting-info">
@@ -2715,7 +2763,7 @@
       // ===== 顶栏设备占用（CPU/内存）显示 =====
       // 保存后由主进程广播给所有编辑器窗口，编辑器顶栏（menu-bar）
       // 实时移除/恢复「CPU/内存」块，flex 布局自动重新居中，无需
-      // 重启编辑器。默认开启（与旧行为一致），关闭仅隐藏指示块。
+      // 重启编辑器。默认关闭，开启后显示指示块。
       const topBarDeviceStatsCheckbox = document.querySelector('.top-bar-device-stats-checkbox');
       document.querySelector('.top-bar-device-stats-label').textContent = strings['desktop-settings.top-bar-device-stats'];
       document.querySelector('.top-bar-device-stats-desc').textContent = strings['desktop-settings.top-bar-device-stats-desc'];
@@ -3148,6 +3196,12 @@
 
       document.querySelector('.assoc-sb3-label').textContent = strings['desktop-settings.assoc-sb3'];
       document.querySelector('.assoc-sb3-desc').textContent = strings['desktop-settings.assoc-sb3-desc'];
+      document.querySelector('.assoc-np1-label').textContent = strings['desktop-settings.assoc-np1'];
+      document.querySelector('.assoc-np1-desc').textContent = strings['desktop-settings.assoc-np1-desc'];
+      document.querySelector('.assoc-npnp-label').textContent = strings['desktop-settings.assoc-npnp'];
+      document.querySelector('.assoc-npnp-desc').textContent = strings['desktop-settings.assoc-npnp-desc'];
+      document.querySelector('.assoc-viewsb3-label').textContent = strings['desktop-settings.assoc-viewsb3'];
+      document.querySelector('.assoc-viewsb3-desc').textContent = strings['desktop-settings.assoc-viewsb3-desc'];
       document.querySelector('.assoc-js-label').textContent = strings['desktop-settings.assoc-js'];
       document.querySelector('.assoc-js-desc').textContent = strings['desktop-settings.assoc-js-desc'];
 
@@ -3275,7 +3329,6 @@
           deleteConfirm: '删除这条模型配置？',
           modelDeleted: '已删除 {name}',
           switchedTo: '已切换到 {name}',
-          keepOneConfig: '至少保留一条配置',
           unnamed: '未命名',
           freeModelsTitle: '免费模型',
           myModelsTitle: '我的模型',
@@ -3363,7 +3416,6 @@
           deleteConfirm: 'Delete this model config?',
           modelDeleted: 'Deleted {name}',
           switchedTo: 'Switched to {name}',
-          keepOneConfig: 'Keep at least one config',
           unnamed: 'Unnamed',
           freeModelsTitle: 'Free models',
           myModelsTitle: 'My models',
@@ -3576,15 +3628,15 @@
           endpoint: 'https://api.anthropic.com/v1/messages',
           apiFormat: 'anthropic',
           supportsVision: true,
-          // Claude Fable 5 / Opus 5 / Sonnet 5（2026 年）均为 1M 上下文 / 128K 输出，
-          // 支持自适应思考；Haiku 4.5 为 200K / 64K。
+          // Claude Fable 5.2 / Opus 5.5 / Sonnet 5.5 / Haiku 5.5（2026-12）均为
+          // 1M 上下文 / 128K 输出，支持自适应思考。
           models: [
-            { id: 'claude-fable-5', name: 'Claude Fable 5', supportsReasoning: true, contextLimit: 1000000, maxOutput: 128000 },
-            { id: 'claude-opus-5', name: 'Claude Opus 5', supportsReasoning: true, contextLimit: 1000000, maxOutput: 128000 },
-            { id: 'claude-sonnet-5', name: 'Claude Sonnet 5', supportsReasoning: true, contextLimit: 1000000, maxOutput: 128000 },
-            { id: 'claude-haiku-4-5', name: 'Claude Haiku 4.5', supportsReasoning: false, contextLimit: 200000, maxOutput: 64000 }
+            { id: 'claude-fable-5-2', name: 'Claude Fable 5.2', supportsReasoning: true, contextLimit: 1000000, maxOutput: 128000 },
+            { id: 'claude-opus-5-5', name: 'Claude Opus 5.5', supportsReasoning: true, contextLimit: 1000000, maxOutput: 128000 },
+            { id: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5', supportsReasoning: true, contextLimit: 1000000, maxOutput: 128000 },
+            { id: 'claude-haiku-5-5', name: 'Claude Haiku 5.5', supportsReasoning: true, contextLimit: 1000000, maxOutput: 128000 }
           ],
-          defaultModel: 'claude-sonnet-5'
+          defaultModel: 'claude-sonnet-5-5'
         },
         // Ollama 本地推理（/api/chat）：模型列表可用“拉取模型”从 /api/tags 同步
         ollama: {
@@ -3914,10 +3966,6 @@
       }
 
       function aiDeleteConfig (id) {
-        if (aiConfigs.length <= 1) {
-          showToastTransient(aiS.keepOneConfig);
-          return;
-        }
         const idx = aiConfigs.findIndex((c) => c.id === id);
         if (idx === -1) return;
         if (!confirm(aiS.deleteConfirm)) return;
@@ -3936,10 +3984,6 @@
         const targetIds = new Set(ids);
         const count = aiConfigs.filter((c) => targetIds.has(c.id)).length;
         if (!count) return;
-        if (aiConfigs.length <= count) {
-          showToastTransient(aiS.keepOneConfig);
-          return;
-        }
         if (!confirm(aiS.deleteChannelConfirm.replace('{name}', name || aiS.unnamed))) return;
         const firstIdx = aiConfigs.findIndex((c) => targetIds.has(c.id));
         aiConfigs = aiConfigs.filter((c) => !targetIds.has(c.id));

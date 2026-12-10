@@ -10,6 +10,7 @@
       untitled: '未命名.js',
       save: '保存',
       saveAs: '另存为',
+      handoff: '接续',
       addToProject: '添加到项目',
       addToMyExtensions: '添加到我的扩展',
       updateMyExtensions: '更新我的扩展',
@@ -78,6 +79,7 @@
       untitled: 'untitled.js',
       save: 'Save',
       saveAs: 'Save As',
+      handoff: 'Handoff',
       addToProject: 'Add to Project',
       addToMyExtensions: 'Add to My Extensions',
       updateMyExtensions: 'Update My Extension',
@@ -474,6 +476,9 @@
     $('project-picker-cancel').textContent = strings.cancel;
     $('btn-save-label').textContent = strings.save;
     $('btn-save-as-label').textContent = strings.saveAs;
+    $('btn-handoff-label').textContent = strings.handoff;
+    $('btn-handoff').title = strings.handoff;
+    $('btn-handoff').setAttribute('aria-label', strings.handoff);
     $('btn-save').title = strings.save + ' (Ctrl+S)';
     $('btn-save-as').title = strings.saveAs + ' (Ctrl+Shift+S)';
     $('btn-new-tab').title = strings.newTab;
@@ -592,6 +597,9 @@
 
   $('btn-save').addEventListener('click', saveFile);
   $('btn-save-as').addEventListener('click', saveFileAs);
+  $('btn-handoff').addEventListener('click', function () {
+    P.openHandoff();
+  });
   $('btn-new-tab').addEventListener('click', function () {
     createTab({content: strings.newFileTemplate});
   });
@@ -937,6 +945,17 @@
       if (data.type === 'get-code') {
         var tab = activeTab();
         result = tab ? {name: tab.name, content: tab.model.getValue()} : null;
+      } else if (data.type === 'handoff-state') {
+        // 接续（多设备协同）：主进程据此判断是否需要先保存
+        var stateTab = activeTab();
+        result = stateTab ? {
+          name: stateTab.name,
+          dirty: !!stateTab.dirty,
+          hasPath: !!stateTab.path
+        } : null;
+      } else if (data.type === 'save-code') {
+        // 接续前强制保存当前标签（未关联文件时弹另存为）
+        result = saveTab(activeTab());
       } else if (data.type === 'insert-code') {
         insertIntoEditor(data.payload);
         result = true;
@@ -946,7 +965,10 @@
       } else if (data.type === 'apply-edit') {
         result = applyAiEdit(data.payload);
       }
-      P.sendEditorResponse(data.requestId, result);
+      // save-code / apply-edit 返回 Promise：等落盘/应用完成再回执
+      Promise.resolve(result).then(function (value) {
+        P.sendEditorResponse(data.requestId, value);
+      });
     });
   }
 

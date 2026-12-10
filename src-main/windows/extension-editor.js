@@ -209,6 +209,14 @@ class ExtensionEditorWindow extends AbstractWindow {
       }
     });
 
+    // ── 多设备协同「接续」：把当前标签的扩展代码发送到手机 ──
+    this.ipc.handle('extension-open-handoff', () => {
+      // Imported late due to circular dependencies
+      const HandoffWindow = require('./handoff');
+      HandoffWindow.showSendExtension(this);
+      return {success: true};
+    });
+
     // ── 「添加到项目」：把当前标签的扩展代码加载进已打开的 Scratch 项目 ──
     // 列出已打开的 Scratch 编辑器（不含 SOLO 的后台隐藏宿主）
     this.ipc.handle('extension-list-projects', () => ExtensionEditorWindow.getOpenProjects());
@@ -522,11 +530,12 @@ class ExtensionEditorWindow extends AbstractWindow {
   }
 
   /**
-   * 向编辑器渲染层发请求（取当前代码 / 插入代码 / 替换全文 / 应用 AI 编辑），带 5 秒超时。
-   * @param {'get-code'|'insert-code'|'replace-code'|'apply-edit'} type
+   * 向编辑器渲染层发请求（取当前代码 / 插入代码 / 替换全文 / 应用 AI 编辑），带超时。
+   * @param {'get-code'|'insert-code'|'replace-code'|'apply-edit'|'handoff-state'|'save-code'} type
    * @param {*} [payload]
+   * @param {number} [timeoutMs] 保存要等用户操作另存为对话框，默认 5s 不够
    */
-  requestFromRenderer (type, payload) {
+  requestFromRenderer (type, payload, timeoutMs = 5000) {
     return new Promise((resolve) => {
       if (this.window.isDestroyed()) {
         resolve(null);
@@ -536,7 +545,7 @@ class ExtensionEditorWindow extends AbstractWindow {
       const timeout = setTimeout(() => {
         this.ipc.removeListener('extension-editor-response', handler);
         resolve(null);
-      }, 5000);
+      }, timeoutMs);
       const handler = (event, data) => {
         if (data && data.requestId === requestId) {
           clearTimeout(timeout);

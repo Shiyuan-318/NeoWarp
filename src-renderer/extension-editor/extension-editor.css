@@ -207,6 +207,14 @@ body {
   height: 15px;
   fill: currentColor;
 }
+/* 接续按钮用的是描边图标，不能沿用工具栏的 fill: currentColor */
+#btn-handoff svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 #btn-save:hover {
   color: #7cc7ff;
 }

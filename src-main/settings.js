@@ -97,6 +97,14 @@ class Settings {
     this.data.locale = locale === 'zh' ? 'zh-cn' : (locale || 'en');
   }
 
+  /**
+   * 是否已保存过界面语言偏好（首次安装尚无该字段，引导页据此默认简体中文）。
+   * @returns {boolean}
+   */
+  get localeConfigured () {
+    return typeof this.data.locale === 'string' && this.data.locale.length > 0;
+  }
+
   get updateChecker () {
     return this.data.updateChecker || 'stable';
   }
@@ -122,6 +130,9 @@ class Settings {
   // 编辑器顶部工具栏高度：normal（默认，3rem）/ narrow（2.25rem）
   // 只影响编辑器窗口的顶栏，不影响其它子窗口。
   get toolbarHeight () {
+    // 「Windows 窗口样式」开启时顶栏兼作标题栏，高度必须与系统按钮
+    // 覆盖层一致（窄档）；设置页在此期间也会锁定高度选项。
+    if (process.platform === 'win32' && this.compactWindowStyle) return 'narrow';
     const value = this.data.toolbarHeight;
     return value === 'narrow' ? 'narrow' : 'normal';
   }
@@ -134,7 +145,10 @@ class Settings {
   // 同时顶部工具栏固定使用窄高度。只影响编辑器窗口的标题栏布局，
   // 不影响其它窗口，也不会改变任何窗口按钮/拖动/关闭行为本身。
   get compactWindowStyle () {
-    return this.data.compactWindowStyle === true;
+    // 默认开启；仅 Windows 提供该样式，其它平台始终视为关闭，
+    // 避免默认值影响工具栏高度等关联设置。
+    if (process.platform !== 'win32') return false;
+    return this.data.compactWindowStyle !== false;
   }
   set compactWindowStyle (compactWindowStyle) {
     this.data.compactWindowStyle = compactWindowStyle === true;
@@ -300,6 +314,17 @@ class Settings {
   }
 
   /**
+   * 统一 AI 模型配置存储是否已被写入过。用于区分「旧版本首次迁移」
+   * 与「用户主动删光了全部配置」，避免本地旧缓存把已删除的配置迁回来。
+   */
+  get aiModelConfigsInitialized () {
+    return this.data.aiModelConfigsInitialized === true;
+  }
+  set aiModelConfigsInitialized (aiModelConfigsInitialized) {
+    this.data.aiModelConfigsInitialized = aiModelConfigsInitialized === true;
+  }
+
+  /**
    * 当前激活的 AI 模型配置 id（所有 AI 界面共用同一激活项）。
    */
   get activeAiModelConfigId () {
@@ -310,11 +335,10 @@ class Settings {
   }
 
   /**
-   * 顶栏设备占用（CPU/内存）显示开关。默认 true：与既有行为一致（始终
-   * 显示），仅在用户显式保存过 false 后关闭。
+   * 顶栏设备占用（CPU/内存）显示开关。默认关闭，仅在用户显式开启后显示。
    */
   get topBarDeviceStats () {
-    return this.data.topBarDeviceStats !== false;
+    return this.data.topBarDeviceStats === true;
   }
   set topBarDeviceStats (topBarDeviceStats) {
     this.data.topBarDeviceStats = topBarDeviceStats;
@@ -323,8 +347,9 @@ class Settings {
   // NeoWarp: 编辑器右键菜单毛玻璃效果（桌面设置 → UI 设置）。
   // 开启后积木区右键菜单使用半透明背景 + backdrop-filter 模糊，
   // 由编辑器渲染层在 <html> 上写 data-ctx-menu-glass 属性驱动。
+  // 默认开启，仅在用户显式保存过 false 后关闭。
   get contextMenuGlass () {
-    return this.data.contextMenuGlass === true;
+    return this.data.contextMenuGlass !== false;
   }
   set contextMenuGlass (contextMenuGlass) {
     this.data.contextMenuGlass = contextMenuGlass === true;

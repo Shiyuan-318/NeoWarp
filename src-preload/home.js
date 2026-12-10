@@ -17,6 +17,15 @@ contextBridge.exposeInMainWorld('HomePreload', {
   openCollabHostNew: () => ipcRenderer.invoke('home-open-collab-host-new'),
   openCollabHostFromFile: () => ipcRenderer.invoke('home-open-collab-host-file'),
   openImageEditor: () => ipcRenderer.invoke('home-open-image-editor'),
+  // 主页内嵌「多设备协同」面板：接收手机上的 sb3 / js
+  startHandoff: () => ipcRenderer.invoke('home-handoff-start'),
+  restartHandoff: () => ipcRenderer.invoke('home-handoff-restart'),
+  stopHandoff: () => ipcRenderer.invoke('home-handoff-stop'),
+  getHandoffQRCode: (url) => ipcRenderer.invoke('home-handoff-get-qr', url),
+  openHandoffFolder: () => ipcRenderer.invoke('home-handoff-open-folder'),
+  onHandoffStatus: (callback) => {
+    ipcRenderer.on('home-handoff-status', (event, data) => callback(data));
+  },
   openSettings: () => ipcRenderer.invoke('home-open-settings'),
   openSolo: () => ipcRenderer.invoke('home-open-solo'),
   getRecentProjects: () => ipcRenderer.invoke('home-get-recent-projects'),

@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>接续</title>
+<style>
+  :root {
+    --bg: #f5f5f7;
+    --card-bg: #ffffff;
+    --text: #1d1d1f;
+    --text-secondary: #6e6e73;
+    --text-faint: #98989f;
+    --border: #e5e5ea;
+    --accent: #3b82f6;
+    --accent-soft: rgba(59, 130, 246, 0.1);
+    --success: #22c55e;
+    --warning: #f59e0b;
+    --danger: #ef4444;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+    --shadow-md: 0 6px 22px rgba(0, 0, 0, 0.08);
+    --radius: 14px;
+  }
+  [data-theme="dark"] {
+    --bg: #1c1c1e;
+    --card-bg: #2c2c2e;
+    --text: #f5f5f7;
+    --text-secondary: #a1a1a6;
+    --text-faint: #7c7c82;
+    --border: #3a3a3c;
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --success: #4ade80;
+    --warning: #fbbf24;
+    --danger: #f87171;
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.2);
+    --shadow-md: 0 6px 22px rgba(0, 0, 0, 0.3);
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    color: var(--text);
+    background: var(--bg);
+    -webkit-font-smoothing: antialiased;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  main {
+    padding: 20px 20px 22px;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+
+  /* ===== 头部 ===== */
+  .hero { text-align: center; margin-bottom: 12px; }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    margin-bottom: 7px;
+  }
+  .badge::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    margin-bottom: 2px;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  /* ===== 通用卡片 ===== */
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow-sm);
+  }
+  .card:last-child { margin-bottom: 0; }
+  h2 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 8px;
+    letter-spacing: 0.2px;
+  }
+
+  /* ===== 二维码主卡片 ===== */
+  .qr-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 18px 18px 16px;
+  }
+  .project-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    font-size: 13px;
+  }
+  .project-pill .label { color: var(--text-secondary); flex: none; }
+  .project-pill .name {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* 扫码取景框：四角括号，突出「请用手机扫这里」 */
+  .qr-frame {
+    position: relative;
+    padding: 14px;
+    border-radius: 18px;
+    background: var(--bg);
+  }
+  .qr-frame .corner {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--accent);
+    opacity: 0.75;
+  }
+  .qr-frame .corner.tl { top: 0; left: 0; border-right: none; border-bottom: none; border-top-left-radius: 18px; }
+  .qr-frame .corner.tr { top: 0; right: 0; border-left: none; border-bottom: none; border-top-right-radius: 18px; }
+  .qr-frame .corner.bl { bottom: 0; left: 0; border-right: none; border-top: none; border-bottom-left-radius: 18px; }
+  .qr-frame .corner.br { bottom: 0; right: 0; border-left: none; border-top: none; border-bottom-right-radius: 18px; }
+  #qr {
+    width: 216px;
+    height: 216px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 10px;
+    box-shadow: var(--shadow-md);
+  }
+  #qr svg { width: 100%; height: 100%; display: block; }
+  #qr .placeholder {
+    font-size: 13px;
+    color: #6e6e73;
+    text-align: center;
+    padding: 0 16px;
+  }
+  .qr-hint {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    text-align: center;
+  }
+
+  /* ===== 按钮 ===== */
+  button {
+    flex: 0 0 auto;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent);
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 8px 14px;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+  button:hover {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
+  button:active { filter: brightness(0.94); }
+  button:disabled { opacity: 0.45; cursor: default; }
+  button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .actions {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  /* ===== 传输进度框：圆角矩形，四周边框就是进度条 ===== */
+  .transfer {
+    --progress: 0;
+    --ring: var(--accent);
+    border-radius: 18px;
+    padding: 3px;
+    /* conic-gradient 从 12 点方向顺时针填充，未填充部分用边框色 */
+    background: conic-gradient(var(--ring) calc(var(--progress) * 1%), var(--border) 0);
+    margin-bottom: 10px;
+    box-shadow: var(--shadow-sm);
+    transition: background 0.18s linear;
+  }
+  .transfer[hidden] { display: none; }
+  .transfer.is-paused { --ring: var(--warning); }
+  .transfer.is-done { --ring: var(--success); }
+  .transfer.is-error { --ring: var(--danger); }
+  .transfer.is-verifying { --ring: var(--accent); }
+  .transfer-inner {
+    border-radius: 15px;
+    background: var(--card-bg);
+    padding: 13px 15px 12px;
+  }
+  .transfer-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .transfer-icon {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .transfer.is-paused .transfer-icon { background: rgba(245, 158, 11, 0.14); color: var(--warning); }
+  .transfer.is-done .transfer-icon { background: rgba(34, 197, 94, 0.14); color: var(--success); }
+  .transfer.is-error .transfer-icon { background: rgba(239, 68, 68, 0.14); color: var(--danger); }
+  .transfer-titles { flex: 1 1 auto; min-width: 0; }
+  .transfer-name {
+    font-size: 13.5px;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .transfer-state {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 1px;
+  }
+  .transfer-percent {
+    flex: none;
+    font-size: 20px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.5px;
+  }
+  .transfer-meta {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--text-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ===== 状态卡片 ===== */
+  .status-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .status-dot {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    margin-top: 7px;
+    border-radius: 50%;
+    background: var(--text-faint);
+  }
+  .status-card.active .status-dot {
+    background: var(--accent);
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  .status-card.success .status-dot { background: var(--success); }
+  .status-card.error .status-dot { background: var(--danger); }
+  .status-card.warning .status-dot { background: var(--warning); }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 var(--accent-soft); }
+    50% { box-shadow: 0 0 0 6px var(--accent-soft); }
+  }
+  .status-main { flex: 1 1 auto; min-width: 0; }
+  .status-title { font-size: 14px; font-weight: 600; }
+  .status-sub {
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    margin-top: 2px;
+    word-break: break-word;
+  }
+  #event-log {
+    margin-top: 8px;
+    padding-top: 7px;
+    border-top: 1px dashed var(--border);
+    font-size: 12px;
+    color: var(--text-faint);
+    max-height: 84px;
+    overflow-y: auto;
+  }
+  #event-log div { padding: 1px 0; }
+
+  ol { padding-left: 19px; color: var(--text-secondary); font-size: 13px; }
+  li { margin-bottom: 3px; }
+  li:last-child { margin-bottom: 0; }
+  .note { font-size: 12px; color: var(--text-secondary); }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <div class="badge" id="mode-badge">接收</div>
+    <h1 id="title">多设备协同</h1>
+    <p class="subtitle" id="subtitle">正在准备接续服务…</p>
+  </header>
+
+  <section class="card qr-card">
+    <div class="project-pill" id="project-pill" hidden>
+      <span class="label" id="project-label">当前项目</span>
+      <span class="name" id="project-name"></span>
+    </div>
+    <div class="qr-frame" id="qr-frame">
+      <span class="corner tl"></span><span class="corner tr"></span>
+      <span class="corner bl"></span><span class="corner br"></span>
+      <div id="qr"><div class="placeholder">正在启动接续服务…</div></div>
+    </div>
+    <p class="qr-hint" id="qr-hint">请使用 NeoWarp 手机版扫描二维码</p>
+    <div class="actions">
+      <button id="refresh" type="button" disabled>刷新二维码</button>
+      <button id="open-folder" type="button" hidden>打开保存文件夹</button>
+      <button id="close" type="button">关闭</button>
+    </div>
+  </section>
+
+  <!-- 传输进度：边框即进度条；断连后保持黄色等待续传，校验中蓝色，完成绿色 -->
+  <section class="transfer" id="transfer" hidden aria-live="polite">
+    <div class="transfer-inner">
+      <div class="transfer-head">
+        <span class="transfer-icon" id="transfer-icon">↑</span>
+        <div class="transfer-titles">
+          <div class="transfer-name" id="transfer-name"></div>
+          <div class="transfer-state" id="transfer-state"></div>
+        </div>
+        <div class="transfer-percent" id="transfer-percent">0%</div>
+      </div>
+      <div class="transfer-meta">
+        <span id="transfer-bytes">0 B / 0 B</span>
+        <span id="transfer-speed"></span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card status-card" id="status-card" aria-live="polite">
+    <span class="status-dot" aria-hidden="true"></span>
+    <div class="status-main">
+      <div class="status-title" id="status-title">等待手机扫码…</div>
+      <div class="status-sub" id="status-sub"></div>
+      <div id="event-log"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 id="usage-title">使用方法</h2>
+    <ol id="usage-list"></ol>
+  </section>
+
+  <section class="card">
+    <h2 id="notes-title">说明</h2>
+    <p class="note" id="notes"></p>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var STRINGS = {
+    zh: {
+      badgeReceive: '接收',
+      badgeSend: '发送',
+      receiveTitle: '多设备协同',
+      receiveSubtitle: '用手机版 NeoWarp 扫码，把手机上的项目接续到这台电脑',
+      sendTitle: '发送到手机',
+      sendSubtitle: '用手机版 NeoWarp 扫码，把这个项目接到手机上',
+      qrHint: '请使用 NeoWarp 手机版扫描二维码',
+      qrHintSend: '请使用 NeoWarp 手机版扫描二维码，扫码后即可下载',
+      waiting: '等待手机扫码…',
+      connected: '手机已连接',
+      connectedSub: '已建立局域网连接，等待手机端操作',
+      offer: '收到接续请求',
+      offerSub: '手机请求发送「{name}」，请在电脑上确认',
+      receiving: '正在接收「{name}」…',
+      received: '已接收「{name}」',
+      opening: '正在用编辑器打开…',
+      opened: '已用编辑器打开「{name}」',
+      denied: '已拒绝这次接续请求',
+      offerExpired: '接续请求已超时',
+      cancelled: '手机端取消了这次接续',
+      downloadStarted: '手机正在下载「{name}」…',
+      downloaded: '已发送到手机：{name}',
+      downloadDenied: '已拒绝手机的下载请求',
+      downloadApproved: '已允许下载，正在发送项目…',
+      qrFailed: '二维码生成失败，请重新打开此窗口',
+      refresh: '刷新二维码',
+      close: '关闭',
+      folder: '打开保存文件夹',
+      projectLabel: '当前项目',
+      usageReceiveTitle: '使用方法',
+      usageSendTitle: '使用方法',
+      usageReceive: [
+        '确保手机与这台电脑连接在同一个 Wi-Fi 或局域网中。',
+        '打开手机版 NeoWarp，扫描上方二维码。',
+        '在手机上选择要接续的项目并发送，电脑会弹出确认框；点「接收」后自动打开。'
+      ],
+      usageSend: [
+        '确保手机与这台电脑连接在同一个 Wi-Fi 或局域网中。',
+        '用手机版 NeoWarp 扫描上方二维码。',
+        '在手机上确认下载，项目会保存到手机版 NeoWarp 中继续编辑。'
+      ],
+      notesTitle: '说明',
+      notesReceive: '关闭这个窗口后二维码立即失效。手机可发送 .sb3 项目或 .js 扩展代码，文件会保存到「下载/NeoWarp Handoff」。大文件支持断点续传，中途断连后手机重新连上会从断点继续，并在收尾时校验 SHA-256。',
+      notesSend: '接续发送的是磁盘上的项目文件，开二维码前会要求先保存。大文件支持断点续传：手机断连后重新请求会从断点继续，并可依据响应头里的 SHA-256 校验完整性。关闭这个窗口后二维码立即失效。',
+      expired: '二维码已过期，请点击「刷新二维码」重新生成',
+      error: '出错了：{message}',
+      startFailed: '接续服务启动失败：{message}',
+      needSave: '接续前需要先保存项目',
+      needSaveSub: '保存完成后点击「刷新二维码」重试',
+      eventOfferApproved: '已在电脑上同意接续',
+      eventOfferDenied: '已在电脑上拒绝接续',
+      // 传输进度框
+      transferUpload: '正在接收',
+      transferDownload: '正在发送',
+      stateActive: '传输中…',
+      statePaused: '连接中断，等待手机重新连接后自动续传',
+      stateVerifying: '正在校验 SHA-256…',
+      stateDone: '传输完成',
+      stateError: '传输失败',
+      stateReady: '等待开始'
+    },
+    en: {
+      badgeReceive: 'Receive',
+      badgeSend: 'Send',
+      receiveTitle: 'Multi-device Handoff',
+      receiveSubtitle: 'Scan with NeoWarp Mobile to hand a project off to this computer',
+      sendTitle: 'Send to Phone',
+      sendSubtitle: 'Scan with NeoWarp Mobile to continue this project on your phone',
+      qrHint: 'Scan the QR code with NeoWarp Mobile',
+      qrHintSend: 'Scan the QR code with NeoWarp Mobile to download',
+      waiting: 'Waiting for the phone to scan…',
+      connected: 'Phone connected',
+      connectedSub: 'Local connection established, waiting for the phone',
+      offer: 'Handoff request received',
+      offerSub: 'The phone wants to send “{name}”. Please confirm on this computer.',
+      receiving: 'Receiving “{name}”…',
+      received: 'Received “{name}”',
+      opening: 'Opening in the editor…',
+      opened: 'Opened “{name}” in the editor',
+      denied: 'The handoff request was declined',
+      offerExpired: 'The handoff request timed out',
+      cancelled: 'The phone cancelled this handoff',
+      downloadStarted: 'The phone is downloading “{name}”…',
+      downloaded: 'Sent to phone: {name}',
+      downloadDenied: 'The download request was declined',
+      downloadApproved: 'Download allowed, sending the project…',
+      qrFailed: 'Failed to generate the QR code, please reopen this window',
+      refresh: 'Refresh QR Code',
+      close: 'Close',
+      folder: 'Open Save Folder',
+      projectLabel: 'Current project',
+      usageReceiveTitle: 'How to use',
+      usageSendTitle: 'How to use',
+      usageReceive: [
+        'Make sure your phone and this computer are on the same Wi-Fi / LAN.',
+        'Open NeoWarp Mobile and scan the QR code above.',
+        'Choose the project to hand off on your phone, then tap “Accept” in the dialog on this computer.'
+      ],
+      usageSend: [
+        'Make sure your phone and this computer are on the same Wi-Fi / LAN.',
+        'Scan the QR code above with NeoWarp Mobile.',
+        'Confirm the download on your phone. The project will be saved in NeoWarp Mobile.'
+      ],
+      notesTitle: 'Notes',
+      notesReceive: 'The QR code stops working as soon as this window closes. The phone can send an .sb3 project or .js extension code; files are saved to Downloads/NeoWarp Handoff. Large files support resuming: after a disconnect the phone continues from the break point and SHA-256 is verified before the file is accepted.',
+      notesSend: 'Handoff sends the project file on disk, so you are asked to save before the QR code appears. Large files support resuming: after a disconnect the phone continues from the break point and can verify integrity with the SHA-256 response header. The QR code stops working as soon as this window closes.',
+      expired: 'The QR code has expired. Click “Refresh QR Code” to generate a new one.',
+      error: 'Something went wrong: {message}',
+      startFailed: 'Failed to start handoff: {message}',
+      needSave: 'Save the project before handing off',
+      needSaveSub: 'Click “Refresh QR Code” once the project is saved',
+      eventOfferApproved: 'Handoff accepted on the computer',
+      eventOfferDenied: 'Handoff declined on the computer',
+      transferUpload: 'Receiving',
+      transferDownload: 'Sending',
+      stateActive: 'Transferring…',
+      statePaused: 'Connection lost, waiting for the phone to resume',
+      stateVerifying: 'Verifying SHA-256…',
+      stateDone: 'Transfer complete',
+      stateError: 'Transfer failed',
+      stateReady: 'Waiting to start'
+    }
+  };
+
+  var qrEl = document.getElementById('qr');
+  var qrHint = document.getElementById('qr-hint');
+  var modeBadge = document.getElementById('mode-badge');
+  var refreshButton = document.getElementById('refresh');
+  var folderButton = document.getElementById('open-folder');
+  var closeButton = document.getElementById('close');
+  var statusCard = document.getElementById('status-card');
+  var statusTitle = document.getElementById('status-title');
+  var statusSub = document.getElementById('status-sub');
+  var eventLog = document.getElementById('event-log');
+  var projectPill = document.getElementById('project-pill');
+  var projectName = document.getElementById('project-name');
+  var projectLabel = document.getElementById('project-label');
+  var transferEl = document.getElementById('transfer');
+  var transferIcon = document.getElementById('transfer-icon');
+  var transferName = document.getElementById('transfer-name');
+  var transferState = document.getElementById('transfer-state');
+  var transferPercent = document.getElementById('transfer-percent');
+  var transferBytes = document.getElementById('transfer-bytes');
+  var transferSpeed = document.getElementById('transfer-speed');
+
+  var state = {
+    mode: 'receive',
+    strings: STRINGS.zh,
+    expired: false,
+    // 传输进度框状态
+    transfer: {
+      visible: false,
+      direction: 'upload',
+      fileName: '',
+      current: 0,
+      total: 0,
+      lastBytes: 0,
+      lastTime: 0,
+      speed: 0
+    }
+  };
+
+  var t = function (key) {
+    return state.strings[key] || key;
+  };
+
+  var format = function (template, name) {
+    return String(template).replace(/\{name\}/g, name || '');
+  };
+
+  var formatBytes = function (bytes) {
+    var value = Number(bytes) || 0;
+    if (value < 1024) return value + ' B';
+    if (value < 1024 * 1024) return (value / 1024).toFixed(1) + ' KB';
+    if (value < 1024 * 1024 * 1024) return (value / 1024 / 1024).toFixed(1) + ' MB';
+    return (value / 1024 / 1024 / 1024).toFixed(2) + ' GB';
+  };
+
+  var setStatus = function (kind, title, sub) {
+    statusCard.className = 'card status-card' + (kind ? ' ' + kind : '');
+    statusTitle.textContent = title || '';
+    statusSub.textContent = sub || '';
+  };
+
+  var appendLog = function (text) {
+    if (!text) return;
+    var row = document.createElement('div');
+    var now = new Date();
+    var pad = function (value) { return value < 10 ? '0' + value : '' + value; };
+    row.textContent = '[' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' +
+      pad(now.getSeconds()) + '] ' + text;
+    eventLog.appendChild(row);
+    while (eventLog.childNodes.length > 8) {
+      eventLog.removeChild(eventLog.firstChild);
+    }
+    eventLog.scrollTop = eventLog.scrollHeight;
+  };
+
+  var setPlaceholder = function (text) {
+    qrEl.innerHTML = '';
+    var div = document.createElement('div');
+    div.className = 'placeholder';
+    div.textContent = text;
+    qrEl.appendChild(div);
+  };
+
+  var applyTheme = function (theme) {
+    document.documentElement.setAttribute('data-theme', theme === 'dark' ? 'dark' : 'light');
+  };
+
+  /* ---------- 传输进度框 ---------- */
+
+  var renderTransfer = function () {
+    var tr = state.transfer;
+    if (!tr.visible) {
+      transferEl.hidden = true;
+      return;
+    }
+    transferEl.hidden = false;
+    var percent = tr.total > 0 ? Math.min(100, Math.floor(tr.current * 100 / tr.total)) : 0;
+    transferEl.style.setProperty('--progress', String(percent));
+    transferPercent.textContent = percent + '%';
+    transferBytes.textContent = formatBytes(tr.current) + ' / ' + formatBytes(tr.total);
+    transferIcon.textContent = tr.direction === 'upload' ? '↓' : '↑';
+    transferName.textContent = tr.fileName || '';
+    transferSpeed.textContent = tr.speed > 0 ? formatBytes(tr.speed) + '/s' : '';
+  };
+
+  var setTransferState = function (kind, label) {
+    transferEl.className = 'transfer' + (kind ? ' is-' + kind : '');
+    transferState.textContent = label || '';
+  };
+
+  /** 显示/更新传输进度框。direction: upload（电脑收）/ download（电脑发） */
+  var updateTransfer = function (options) {
+    var tr = state.transfer;
+    if (options.direction) tr.direction = options.direction;
+    if (options.fileName !== undefined) tr.fileName = options.fileName;
+    if (options.totalBytes !== undefined && options.totalBytes > 0) tr.total = options.totalBytes;
+    if (options.currentBytes !== undefined) tr.current = options.currentBytes;
+    tr.visible = true;
+    if (options.resetSpeed) {
+      tr.lastBytes = tr.current;
+      tr.lastTime = Date.now();
+      tr.speed = 0;
+    } else if (tr.lastTime) {
+      // 指数平滑，避免进度事件节流导致速度跳动
+      var now = Date.now();
+      var deltaBytes = tr.current - tr.lastBytes;
+      var deltaTime = (now - tr.lastTime) / 1000;
+      if (deltaTime > 0 && deltaBytes >= 0) {
+        var instant = deltaBytes / deltaTime;
+        tr.speed = tr.speed > 0 ? tr.speed * 0.7 + instant * 0.3 : instant;
+      }
+      tr.lastBytes = tr.current;
+      tr.lastTime = now;
+    } else {
+      tr.lastBytes = tr.current;
+      tr.lastTime = Date.now();
+    }
+    renderTransfer();
+  };
+
+  var hideTransfer = function () {
+    state.transfer.visible = false;
+    renderTransfer();
+  };
+
+  /* ---------- 初始化会话 ---------- */
+
+  var renderQRCode = function (url) {
+    return HandoffPreload.getQRCode(url).then(function (svg) {
+      qrEl.innerHTML = svg;
+    }).catch(function () {
+      setPlaceholder(t('qrFailed'));
+    });
+  };
+
+  refreshButton.addEventListener('click', function () {
+    refreshButton.disabled = true;
+    HandoffPreload.restart().then(function (result) {
+      if (result && result.success) {
+        state.expired = false;
+        initSession(result);
+        appendLog(state.strings === STRINGS.zh ? '已生成新的二维码' : 'New QR code generated');
+      } else if (result && result.needSave) {
+        setStatus('warning', t('needSave'), t('needSaveSub'));
+      } else {
+        setStatus('error', t('error').replace('{message}', (result && result.error) || ''));
+      }
+    }).finally(function () {
+      refreshButton.disabled = false;
+    });
+  });
+
+  folderButton.addEventListener('click', function () {
+    HandoffPreload.openSaveFolder();
+  });
+
+  closeButton.addEventListener('click', function () {
+    HandoffPreload.closeWindow();
+  });
+
+  function renderUsage () {
+    var usageTitle = document.getElementById('usage-title');
+    var usageList = document.getElementById('usage-list');
+    var notes = document.getElementById('notes');
+    var receive = state.mode === 'receive';
+    usageTitle.textContent = receive ? t('usageReceiveTitle') : t('usageSendTitle');
+    document.getElementById('notes-title').textContent = t('notesTitle');
+    notes.textContent = receive ? t('notesReceive') : t('notesSend');
+    usageList.textContent = '';
+    var items = receive ? t('usageReceive') : t('usageSend');
+    items.forEach(function (text) {
+      var li = document.createElement('li');
+      li.textContent = text;
+      usageList.appendChild(li);
+    });
+  }
+
+  function initSession (result) {
+    state.mode = result.mode === 'send' ? 'send' : 'receive';
+    var receive = state.mode === 'receive';
+    modeBadge.textContent = receive ? t('badgeReceive') : t('badgeSend');
+    document.getElementById('title').textContent = receive ? t('receiveTitle') : t('sendTitle');
+    document.getElementById('subtitle').textContent = receive ? t('receiveSubtitle') : t('sendSubtitle');
+    projectLabel.textContent = t('projectLabel');
+    qrHint.textContent = receive ? t('qrHint') : t('qrHintSend');
+    renderUsage();
+    hideTransfer();
+
+    // 只取首选地址（过滤过虚拟网卡的真实局域网 IP）生成二维码；
+    // 页面不再展示/提供 URL 复制，接续只通过扫码建立
+    var primaryURL = (result.urls || [])[0] || '';
+    refreshButton.disabled = false;
+    folderButton.hidden = !receive;
+    if (primaryURL) {
+      renderQRCode(primaryURL);
+    } else {
+      setPlaceholder(state.strings === STRINGS.zh ? '没有可用的局域网地址' : 'No LAN address available');
+    }
+
+    if (state.mode === 'send' && result.project) {
+      projectPill.hidden = false;
+      projectName.textContent = result.project.name || '';
+    } else {
+      projectPill.hidden = true;
+    }
+
+    setStatus('active', t('waiting'), '');
+    eventLog.textContent = '';
+    appendLog(state.strings === STRINGS.zh ?
+      ('接续会话已启动，端口 ' + (result.port || '?')) :
+      ('Handoff session started on port ' + (result.port || '?')));
+
+    // 会话到期后主进程会让令牌失效，这里同步提示
+    if (result.expiresAt) {
+      var remaining = Math.max(0, result.expiresAt - Date.now());
+      clearTimeout(state.expireTimer);
+      state.expireTimer = setTimeout(function () {
+        state.expired = true;
+        setStatus('error', t('expired'), '');
+        appendLog(t('expired'));
+      }, remaining + 500);
+    }
+  }
+
+  HandoffPreload.onStatus(function (status) {
+    if (!status || state.expired) return;
+    var name = status.fileName || '';
+    switch (status.type) {
+      case 'client-connected':
+        setStatus('active', t('connected'), t('connectedSub'));
+        appendLog(t('connected') + (status.peer ? ' · ' + status.peer : ''));
+        break;
+      case 'offer':
+        setStatus('active', t('offer'), format(t('offerSub'), name));
+        appendLog(format(t('offerSub'), name));
+        break;
+      case 'offer-approved':
+        setStatus('active', t('receiving').replace('{name}', name), '');
+        appendLog(t('eventOfferApproved'));
+        updateTransfer({
+          direction: 'upload',
+          fileName: name,
+          totalBytes: status.sizeBytes || 0,
+          currentBytes: 0,
+          resetSpeed: true
+        });
+        setTransferState('active', t('stateReady'));
+        break;
+      case 'offer-denied':
+        setStatus('error', t('denied'), '');
+        hideTransfer();
+        appendLog(t('eventOfferDenied'));
+        break;
+      case 'offer-expired':
+        setStatus('error', t('offerExpired'), '');
+        hideTransfer();
+        appendLog(t('offerExpired'));
+        break;
+      case 'offer-cancelled':
+        setStatus('error', t('cancelled'), '');
+        hideTransfer();
+        appendLog(t('cancelled'));
+        break;
+      case 'receiving':
+        setStatus('active', t('receiving').replace('{name}', name), '');
+        updateTransfer({
+          direction: 'upload',
+          fileName: name,
+          totalBytes: status.sizeBytes || 0,
+          currentBytes: status.receivedBytes || 0,
+          resetSpeed: true
+        });
+        setTransferState('active', t('stateActive'));
+        break;
+      case 'transfer-progress':
+        updateTransfer({
+          direction: status.direction,
+          fileName: name,
+          totalBytes: status.totalBytes,
+          currentBytes: status.currentBytes
+        });
+        setTransferState('active', t('stateActive'));
+        break;
+      case 'transfer-interrupted':
+        updateTransfer({
+          direction: status.direction,
+          fileName: name,
+          totalBytes: status.totalBytes,
+          currentBytes: status.currentBytes
+        });
+        // 断连不是失败：进度条停在断点，手机重连后会从断点续传
+        setTransferState('paused', t('statePaused'));
+        setStatus('warning', t('statePaused'), '');
+        appendLog(t('statePaused'));
+        break;
+      case 'verifying':
+        updateTransfer({
+          direction: 'upload',
+          fileName: name,
+          totalBytes: status.sizeBytes || 0,
+          currentBytes: status.sizeBytes || 0
+        });
+        setTransferState('verifying', t('stateVerifying'));
+        break;
+      case 'received':
+        updateTransfer({
+          direction: 'upload',
+          fileName: name,
+          totalBytes: status.sizeBytes || 0,
+          currentBytes: status.sizeBytes || 0
+        });
+        setTransferState('done', t('stateDone'));
+        setStatus('success', t('received').replace('{name}', name), t('opening'));
+        appendLog(t('received').replace('{name}', name));
+        break;
+      case 'opened':
+        setStatus('success', t('opened').replace('{name}', name), '');
+        appendLog(t('opened').replace('{name}', name));
+        break;
+      case 'open-failed':
+        setStatus('error', t('opening'), status.message || '');
+        appendLog(status.message || '');
+        break;
+      case 'download-approved':
+        appendLog(t('downloadApproved'));
+        break;
+      case 'download-started':
+        setStatus('active', t('downloadStarted').replace('{name}', name), '');
+        updateTransfer({
+          direction: 'download',
+          fileName: name,
+          totalBytes: status.sizeBytes || 0,
+          currentBytes: status.offset || 0,
+          resetSpeed: true
+        });
+        setTransferState('active', t('stateActive'));
+        appendLog(t('downloadStarted').replace('{name}', name));
+        break;
+      case 'download-denied':
+        setStatus('error', t('downloadDenied'), '');
+        hideTransfer();
+        appendLog(t('downloadDenied') + (status.peer ? ' · ' + status.peer : ''));
+        break;
+      case 'downloaded':
+        updateTransfer({
+          direction: 'download',
+          fileName: name,
+          totalBytes: status.sizeBytes || 0,
+          currentBytes: status.sizeBytes || 0
+        });
+        setTransferState('done', t('stateDone'));
+        setStatus('success', t('downloaded').replace('{name}', name), '');
+        appendLog(t('downloaded').replace('{name}', name));
+        break;
+      case 'error':
+        if (state.transfer.visible) {
+          setTransferState('error', t('stateError'));
+        }
+        setStatus('error', t('error').replace('{message}', status.message || ''), '');
+        appendLog(status.message || '');
+        break;
+      default:
+        if (status.message) appendLog(status.message);
+    }
+  });
+
+  HandoffPreload.getTheme().then(applyTheme).catch(function () {
+    applyTheme('light');
+  });
+
+  HandoffPreload.start().then(function (result) {
+    if (!result || !result.success) {
+      state.strings = result && String(result.locale || '').toLowerCase().indexOf('zh') === 0 ?
+        STRINGS.zh : STRINGS.en;
+      if (result && result.needSave) {
+        // 传输前必须保存：用户取消或保存失败时不开会话，给出明确提示
+        modeBadge.textContent = state.mode === 'send' ? t('badgeSend') : t('badgeReceive');
+        document.getElementById('title').textContent = t('sendTitle');
+        document.getElementById('subtitle').textContent = t('sendSubtitle');
+        projectLabel.textContent = t('projectLabel');
+        qrHint.textContent = t('qrHintSend');
+        renderUsage();
+        setPlaceholder(t('needSave'));
+        setStatus('warning', t('needSave'), t('needSaveSub'));
+        // 启动失败通常是临时的（目录权限 / 端口），允许用户手动重试
+        refreshButton.disabled = false;
+        return;
+      }
+      setStatus('error', t('startFailed').replace('{message}', (result && result.error) || ''), '');
+      setPlaceholder(state.strings === STRINGS.zh ? '接续服务启动失败' : 'Failed to start handoff');
+      refreshButton.disabled = false;
+      return;
+    }
+    state.strings = String(result.locale || '').toLowerCase().indexOf('zh') === 0 ?
+      STRINGS.zh : STRINGS.en;
+    initSession(result);
+  }).catch(function (error) {
+    setStatus('error', String(error && error.message ? error.message : error), '');
+  });
+})();
+</script>
+</body>
+</html>

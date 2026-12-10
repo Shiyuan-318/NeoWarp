@@ -142,7 +142,7 @@ const rebuildMenuBar = () => {
           {
             label: translate('menu.learn-more'),
             click: () => {
-              openExternal('https://e.np.sy1.top/')
+              openExternal('https://np.sy1.top/')
             }
           }
         ]
