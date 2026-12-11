@@ -13,7 +13,7 @@ const AboutWindow = require('./about');
 const ContactWindow = require('./contact');
 const PackagerWindow = require('./packager');
 const {createAtomicWriteStream} = require('../atomic-write-stream');
-const {translate, updateLocale, getStrings} = require('../l10n');
+const {translate, updateLocale, getStrings, getLocale} = require('../l10n');
 const {APP_NAME} = require('../brand');
 const prompts = require('../prompts');
 const settings = require('../settings');
@@ -32,7 +32,8 @@ const CollaborationWindow = require('./collaboration');
 const MobilePreviewWindow = require('./mobile-preview');
 const HomeWindow = require('./home');
 const AbstractWindow = require('./abstract');
-const {scanExpands} = require('../neowarp-expands');
+const {scanExpands, resolveExpandsFilePath} = require('../neowarp-expands');
+const {extractExtensionInfos} = require('../extract-extension-info');
 const editorWindowEvents = require('../editor-window-events');
 const {getEffectiveTheme} = require('../effective-theme');
 const {decryptViewSb3, encryptViewSb3, hasViewSb3Magic} = require('../viewsb3-format');
@@ -1101,6 +1102,29 @@ class EditorWindow extends ProjectRunningWindow {
 
     // NeoWarp: 本地 Expands 扩展目录（扩展库 NeoWarp 标签的数据源）
     this.ipc.handle('get-neowarp-expands', () => scanExpands());
+
+    // NeoWarp: 扩展详情页积木列表——按扩展 URL 读取源码，在主进程 vm 沙箱里
+    // 解析 getInfo()（渲染层 CSP 禁 eval，只能在这里解析）
+    this.ipc.handle('get-extension-blocks', async (event, payload) => {
+      const {url} = payload || {};
+      let code = null;
+      try {
+        if (typeof url === 'string' && url.startsWith('data:')) {
+          code = decodeDataUrl(url);
+        } else if (typeof url === 'string' && url.startsWith('nw-expands:')) {
+          const filePath = resolveExpandsFilePath(url);
+          if (!filePath) throw new Error('Invalid expands URL');
+          code = (await fsPromises.readFile(filePath)).toString('utf8');
+        } else if (typeof url === 'string' && /^https?:/i.test(url)) {
+          code = (await privilegedFetch(url)).toString('utf8');
+        } else {
+          return {ok: false, extensions: null, error: 'unsupported-url'};
+        }
+      } catch (error) {
+        return {ok: false, extensions: null, error: String(error && error.message || error)};
+      }
+      return extractExtensionInfos(code, getLocale() || 'en');
+    });
 
     // 全局 UI 主题（桌面设置里配置）：编辑器挂载时读取一次，
     // 之后的变更由桌面设置广播（global-ui-theme-changed）推送

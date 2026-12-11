@@ -73,6 +73,8 @@ contextBridge.exposeInMainWorld('EditorPreload', {
     });
   },
   getNeowarpExpands: () => ipcRenderer.invoke('get-neowarp-expands'),
+  // NeoWarp: 扩展库详情页——读取扩展源码并解析积木定义（主进程 vm 沙箱）
+  getExtensionBlocks: (payload) => ipcRenderer.invoke('get-extension-blocks', payload),
   openAI: () => ipcRenderer.invoke('open-ai-assistant'),
   openTodoList: () => ipcRenderer.invoke('open-todo-list'),
   openProjectAnalysis: () => ipcRenderer.invoke('open-project-analysis'),

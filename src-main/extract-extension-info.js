@@ -71,11 +71,78 @@ const createStub = () => {
 };
 
 /**
+ * 从 translations 中挑选与 locale 最匹配的语言表：
+ * 先精确匹配，再匹配主语言（zh-cn → zh），最后匹配同主语言的任意方言。
+ */
+const pickTranslationTable = (translations, locale) => {
+  if (!translations || typeof translations !== 'object') return null;
+  const target = typeof locale === 'string' && locale ? locale.toLowerCase() : 'en';
+  if (translations[target] && typeof translations[target] === 'object') {
+    return translations[target];
+  }
+  const base = target.split(/[-_]/)[0];
+  for (const key of Object.keys(translations)) {
+    if (key.toLowerCase() === base && typeof translations[key] === 'object') {
+      return translations[key];
+    }
+  }
+  for (const key of Object.keys(translations)) {
+    if (key.toLowerCase().startsWith(`${base}-`) && typeof translations[key] === 'object') {
+      return translations[key];
+    }
+  }
+  return null;
+};
+
+/**
+ * TurboWarp 扩展的 Scratch.translate 沙箱实现。
+ * 生成式扩展在文件开头调用 Scratch.translate.setup(翻译表)，
+ * 之后 getInfo 里用 Scratch.translate('文本') / Scratch.translate({id, default})
+ * 取当前语言文本；缺失翻译时回退原文（此前 mock 成万能 stub，导致积木名
+ * 解析成「未命名积木」）。
+ */
+const createTranslate = (state) => {
+  const translate = (message, args) => {
+    let text = '';
+    let id = '';
+    if (typeof message === 'string') {
+      text = message;
+      id = `_${message}`;
+    } else if (message && typeof message === 'object') {
+      text = typeof message.default === 'string' ? message.default : '';
+      id = typeof message.id === 'string' ? message.id : (text ? `_${text}` : '');
+    }
+    if (!text && !id) return '';
+    const table = pickTranslationTable(state.translations, state.locale);
+    let result = text || id;
+    if (table) {
+      const translated = table[id] !== undefined ? table[id] : table[text];
+      if (typeof translated === 'string' && translated) {
+        result = translated;
+      }
+    }
+    if (args && typeof args === 'object') {
+      result = result.replace(/\{(\w+)\}/g, (match, key) => (
+        args[key] !== undefined ? String(args[key]) : match
+      ));
+    }
+    return result;
+  };
+  translate.setup = (translations) => {
+    if (translations && typeof translations === 'object') {
+      state.translations = translations;
+    }
+  };
+  translate.locale = state.locale;
+  return translate;
+};
+
+/**
  * Scratch 全局 mock。已知常量取 TurboWarp 真实取值；
  * 其余属性（vm、Cast、IconType 等）宽容处理，返回万能 stub。
  * extensions.register 挂在基础对象上，每次 get 返回同一函数。
  */
-const createScratchMock = (registered) => {
+const createScratchMock = (registered, locale) => {
   const base = {
     ArgumentType: {
       NUMBER: 'number',
@@ -90,9 +157,12 @@ const createScratchMock = (registered) => {
       REPORTER: 'reporter',
       BOOLEAN: 'Boolean',
       HAT: 'hat',
+      EVENT: 'event',
       CONDITIONAL: 'conditional',
       LOOP: 'loop',
-      LABEL: 'label'
+      LABEL: 'label',
+      BUTTON: 'button',
+      XML: 'xml'
     },
     CostumeType: {
       BITMAP: 'bitmap',
@@ -110,8 +180,11 @@ const createScratchMock = (registered) => {
       register: (extensionObject) => {
         registered.push(extensionObject);
       },
-      unsandboxed: false
-    }
+      // 部分扩展（如 Box2D）在非 unsandboxed 环境会直接抛错拒绝加载；
+      // 预览沙箱里按 unsandboxed 处理，保证 getInfo 能被解析
+      unsandboxed: true
+    },
+    translate: createTranslate({locale, translations: null})
   };
   const children = new Map();
   return new Proxy(base, {
@@ -163,6 +236,10 @@ const pickLocalized = (value, locale) => {
     return value[0];
   }
   if (value && typeof value === 'object') {
+    // 扩展直接塞入 {id, default} 消息对象（未经过 translate）时的兜底
+    if (typeof value.default === 'string') {
+      return value.default;
+    }
     const prefix = typeof locale === 'string' && locale ?
       locale.toLowerCase().split(/[-_]/)[0] : '';
     const keys = Object.keys(value);
@@ -235,6 +312,40 @@ const normalizeBlocks = (blocks, locale) => {
 };
 
 /**
+ * 归一化 menus，只保留可结构化克隆（IPC 可传）的纯数据菜单项。
+ * 动态菜单（函数 / 常量名字符串）无法在预览里展开，直接略过。
+ */
+const normalizeMenus = (menus, locale) => {
+  if (!menus || typeof menus !== 'object') {
+    return undefined;
+  }
+  const result = {};
+  for (const name of Object.keys(menus)) {
+    const entry = menus[name];
+    const items = Array.isArray(entry) ? entry : (entry && entry.items);
+    if (!Array.isArray(items)) {
+      continue;
+    }
+    const normalizedItems = [];
+    for (const item of items) {
+      if (typeof item === 'string' || typeof item === 'number') {
+        normalizedItems.push(item);
+      } else if (item && typeof item === 'object' && item.value !== undefined) {
+        const text = pickLocalized(item.text, locale);
+        normalizedItems.push({
+          text: text !== undefined ? text : String(item.value),
+          value: item.value
+        });
+      }
+    }
+    if (normalizedItems.length) {
+      result[name] = {items: normalizedItems};
+    }
+  }
+  return Object.keys(result).length ? result : undefined;
+};
+
+/**
  * 归一化单个 getInfo() 返回值，只保留纯数据字段，方便 IPC 结构化克隆。
  */
 const normalizeInfo = (info, locale) => {
@@ -249,10 +360,96 @@ const normalizeInfo = (info, locale) => {
   if (typeof name === 'string') {
     result.name = name;
   }
-  if (info.menus !== undefined && info.menus !== null) {
-    result.menus = info.menus;
+  const menus = normalizeMenus(info.menus, locale);
+  if (menus) {
+    result.menus = menus;
   }
   return result;
+};
+
+/**
+ * 沙箱全局环境：补上 console / 定时器 / 浏览器对象等扩展顶层代码常见依赖，
+ * 避免因 ReferenceError 导致整个扩展解析失败（定时器与网络为空实现，
+ * 预览只关心 getInfo 的同步结果）。
+ */
+const createSandboxGlobals = (mock, locale) => {
+  const browserStub = createStub();
+  const noopPromise = () => new Promise(() => {});
+  const globals = {
+    Scratch: mock,
+    console: {
+      log: () => {},
+      info: () => {},
+      warn: () => {},
+      error: () => {},
+      debug: () => {}
+    },
+    setTimeout: () => 0,
+    setInterval: () => 0,
+    clearTimeout: () => {},
+    clearInterval: () => {},
+    queueMicrotask: () => {},
+    // 浏览器环境常见对象：宽容 stub，保证顶层代码能继续执行到 register/getInfo
+    window: browserStub,
+    document: browserStub,
+    location: browserStub,
+    localStorage: browserStub,
+    sessionStorage: browserStub,
+    MutationObserver: function MutationObserverStub () {
+      return createStub();
+    },
+    ResizeObserver: function ResizeObserverStub () {
+      return createStub();
+    },
+    IntersectionObserver: function IntersectionObserverStub () {
+      return createStub();
+    },
+    Image: function ImageStub () {
+      return createStub();
+    },
+    Audio: function AudioStub () {
+      return createStub();
+    },
+    XMLHttpRequest: function XMLHttpRequestStub () {
+      return createStub();
+    },
+    requestAnimationFrame: () => 0,
+    cancelAnimationFrame: () => {},
+    navigator: {
+      userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) NeoWarp',
+      language: locale || 'en',
+      languages: [locale || 'en'],
+      platform: 'Win32',
+      onLine: true
+    },
+    fetch: noopPromise
+  };
+  // 宿主自带的构造函数/工具（存在才暴露，兼容老运行时）
+  for (const name of ['URL', 'URLSearchParams', 'TextEncoder', 'TextDecoder', 'atob', 'btoa', 'Blob']) {
+    if (typeof globalThis[name] !== 'undefined') {
+      globals[name] = globalThis[name];
+    }
+  }
+  return globals;
+};
+
+/**
+ * 临时吞掉预览沙箱产生的异步 rejection：个别扩展在 async 顶层代码里
+ * 直接 throw（如「must be run unsandboxed」），会变成 unhandledRejection，
+ * 触发主进程的全局错误弹窗。只在下一次事件循环内忽略并记录。
+ */
+const withRejectionGuard = (fn) => {
+  const swallow = (error) => {
+    console.error('[extension-preview] ignored async rejection:', error && error.message || error);
+  };
+  process.on('unhandledRejection', swallow);
+  try {
+    return fn();
+  } finally {
+    setImmediate(() => {
+      process.removeListener('unhandledRejection', swallow);
+    });
+  }
 };
 
 /**
@@ -267,11 +464,13 @@ const extractExtensionInfos = (code, locale) => {
   }
 
   const registered = [];
-  const mock = createScratchMock(registered);
+  const mock = createScratchMock(registered, locale);
   try {
-    vm.runInNewContext('"use strict";\n' + code, {Scratch: mock}, {
-      timeout: EXEC_TIMEOUT_MS,
-      displayErrors: true
+    withRejectionGuard(() => {
+      vm.runInNewContext('"use strict";\n' + code, createSandboxGlobals(mock, locale), {
+        timeout: EXEC_TIMEOUT_MS,
+        displayErrors: true
+      });
     });
   } catch (e) {
     return {ok: false, extensions: null, error: String(e && e.message || e)};

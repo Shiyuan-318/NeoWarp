@@ -183,7 +183,35 @@ const scanExpands = async () => {
   return items;
 };
 
+/**
+ * 把 nw-expands:// URL 解析为扩展目录内的绝对文件路径（扩展详情页读取积木用）。
+ * 非 nw-expands URL、未知根目录或路径越界时返回 null。
+ * @param {string} url
+ * @returns {string|null}
+ */
+const resolveExpandsFilePath = (url) => {
+  let parsedURL;
+  try {
+    parsedURL = new URL(url);
+  } catch (error) {
+    return null;
+  }
+  if (parsedURL.protocol !== 'nw-expands:') return null;
+  const rootInfo = getExpandsRoots().find(root => root.id === parsedURL.hostname);
+  if (!rootInfo) return null;
+  const segments = parsedURL.pathname
+    .split('/')
+    .filter(Boolean)
+    .map(segment => decodeURIComponent(segment));
+  if (!segments.length) return null;
+  const root = path.join(rootInfo.root, '/');
+  const resolved = path.join(root, ...segments);
+  if (!resolved.startsWith(root)) return null;
+  return resolved;
+};
+
 module.exports = {
   getExpandsRoots,
+  resolveExpandsFilePath,
   scanExpands
 };

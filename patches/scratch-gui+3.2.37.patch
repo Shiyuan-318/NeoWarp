@@ -496,7 +496,7 @@ index 30f8336..6f3e89a 100644
      onCloseAccountNav: PropTypes.func,
      onExtensionButtonClick: PropTypes.func,
 diff --git a/node_modules/scratch-gui/src/components/library/library.jsx b/node_modules/scratch-gui/src/components/library/library.jsx
-index 685ccce..36cd157 100644
+index 685ccce..9a4007d 100644
 --- a/node_modules/scratch-gui/src/components/library/library.jsx
 +++ b/node_modules/scratch-gui/src/components/library/library.jsx
 @@ -45,6 +45,7 @@ class LibraryComponent extends React.Component {
@@ -593,15 +593,18 @@ index 685ccce..36cd157 100644
                      className={classNames(styles.libraryScrollGrid, {
                          [styles.withFilterBar]: this.props.filterable || this.props.tags
                      })}
-@@ -324,6 +368,7 @@ class LibraryComponent extends React.Component {
-                                 incompatibleWithScratch={dataItem.incompatibleWithScratch}
+@@ -321,9 +365,9 @@ class LibraryComponent extends React.Component {
+                                 iconRawURL={dataItem.rawURL}
+                                 icons={dataItem.costumes}
+                                 id={index}
+-                                incompatibleWithScratch={dataItem.incompatibleWithScratch}
                                  favorite={this.state.favorites.includes(dataItem[this.props.persistableKey])}
                                  onFavorite={this.handleFavorite}
 +                                onContextMenu={this.props.onItemContextMenu ? this.handleContextMenu : null}
                                  insetIconURL={dataItem.insetIconURL}
                                  internetConnectionRequired={dataItem.internetConnectionRequired}
                                  isPlaying={this.state.playingItem === index}
-@@ -388,10 +433,12 @@ LibraryComponent.propTypes = {
+@@ -388,10 +432,12 @@ LibraryComponent.propTypes = {
      id: PropTypes.string.isRequired,
      persistableKey: PropTypes.string,
      intl: intlShape.isRequired,
@@ -13265,6 +13268,880 @@ index 8d9a099..fa8add1 100644
      onSpriteUpload: PropTypes.func,
      onSurpriseSpriteClick: PropTypes.func,
      raiseSprites: PropTypes.bool,
+diff --git a/node_modules/scratch-gui/src/components/tw-extension-detail-modal/extension-blocks.jsx b/node_modules/scratch-gui/src/components/tw-extension-detail-modal/extension-blocks.jsx
+new file mode 100644
+index 0000000..f440f06
+--- /dev/null
++++ b/node_modules/scratch-gui/src/components/tw-extension-detail-modal/extension-blocks.jsx
+@@ -0,0 +1,325 @@
++import PropTypes from 'prop-types';
++import React from 'react';
++
++import styles from './extension-detail-modal.css';
++
++/**
++ * NeoWarp: 扩展详情页的积木预览。
++ * 轻量 SVG 渲染（与扩展编辑器的积木预览同一套几何参数），
++ * 数据来源：主进程 get-extension-blocks（解析 getInfo）或内置扩展 getInfo()。
++ */
++
++const BLOCK_H = 32; // 积木主体高度
++const TONGUE_H = 6; // command 底部凸舌高度
++const SLOT_H = 24; // 输入插槽高度
++const PAD_L = 12; // 左内边距
++const PAD_R = 12; // 右内边距
++const SEG_GAP = 4; // 段间距
++const TEXT_BASELINE = 20.3; // 12px 文字基线
++const FALLBACK_COLOR = '#4C97FF';
++const MIN_WIDTHS = {command: 40, hat: 40, reporter: 36, boolean: 28};
++
++let measureCtx = null;
++
++const measureText = text => {
++    const str = String(text === undefined || text === null ? '' : text);
++    if (!str) return 0;
++    if (typeof document !== 'undefined' && typeof document.createElement === 'function') {
++        if (!measureCtx) {
++            try {
++                measureCtx = document.createElement('canvas').getContext('2d');
++            } catch (error) {
++                measureCtx = null;
++            }
++        }
++        if (measureCtx) {
++            measureCtx.font = 'bold 12px sans-serif';
++            return measureCtx.measureText(str).width;
++        }
++    }
++    let width = 0;
++    for (let i = 0; i < str.length; i++) {
++        const code = str.charCodeAt(i);
++        if (code >= 0x2e80) width += 12;
++        else if (code < 0x80) width += 7;
++        else width += 8;
++    }
++    return width;
++};
++
++const parseColor = color => {
++    if (typeof color !== 'string') return null;
++    const match = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.exec(color.trim());
++    if (!match) return null;
++    let hex = match[1];
++    if (hex.length === 3) {
++        hex = hex.charAt(0) + hex.charAt(0) + hex.charAt(1) + hex.charAt(1) + hex.charAt(2) + hex.charAt(2);
++    }
++    return {
++        r: parseInt(hex.slice(0, 2), 16),
++        g: parseInt(hex.slice(2, 4), 16),
++        b: parseInt(hex.slice(4, 6), 16)
++    };
++};
++
++const toHex = value => {
++    const hex = Math.max(0, Math.min(255, Math.round(value))).toString(16);
++    return hex.length === 1 ? `0${hex}` : hex;
++};
++
++// 颜色按比例变暗（插槽/描边用）
++const darken = (color, factor) => {
++    const rgb = parseColor(color);
++    if (!rgb) return null;
++    return `#${toHex(rgb.r * factor)}${toHex(rgb.g * factor)}${toHex(rgb.b * factor)}`;
++};
++
++const escapeXml = value => String(value === undefined || value === null ? '' : value)
++    .replace(/&/g, '&amp;')
++    .replace(/</g, '&lt;')
++    .replace(/>/g, '&gt;')
++    .replace(/"/g, '&quot;')
++    .replace(/'/g, '&#39;');
++
++const isEmptyValue = value => value === undefined || value === null || value === '';
++
++// text 中 [NAME] 参数分段
++const parseSegments = text => {
++    const str = String(text === undefined || text === null ? '' : text);
++    const parts = [];
++    const re = /\[([^[\]]+)]/g;
++    let match;
++    let last = 0;
++    while ((match = re.exec(str)) !== null) {
++        if (match.index > last) parts.push({type: 'text', value: str.slice(last, match.index)});
++        parts.push({type: 'arg', value: match[1]});
++        last = re.lastIndex;
++    }
++    if (last < str.length) parts.push({type: 'text', value: str.slice(last)});
++    return parts;
++};
++
++// command / conditional / loop：矩形 + 顶部凹口 + 底部凸舌
++const commandPath = w => 'M 4 0 L 12 0 ' +
++    'C 12 4.5 15 6 20 6 C 25 6 28 4.5 28 0 ' +
++    `L ${w - 4} 0 Q ${w} 0 ${w} 4 L ${w} 28 Q ${w} 32 ${w - 4} 32 ` +
++    'L 28 32 C 28 36.5 25 38 20 38 C 15 38 12 36.5 12 32 ' +
++    'L 4 32 Q 0 32 0 28 L 0 4 Q 0 0 4 0 Z';
++
++// hat：顶部穹顶弧线
++const hatPath = w => `M 0 12 A ${w / 2} 12 0 0 1 ${w} 12 ` +
++    `L ${w} 28 Q ${w} 32 ${w - 4} 32 L 4 32 Q 0 32 0 28 Z`;
++
++// Boolean：左右尖角六边形
++const booleanPath = (x, y, w, h) => {
++    const mid = y + (h / 2);
++    return `M ${x + 6} ${y} L ${x + w - 6} ${y} L ${x + w} ${mid} ` +
++        `L ${x + w - 6} ${y + h} L ${x + 6} ${y + h} L ${x} ${mid} Z`;
++};
++
++// 从 menus[menu] 取默认显示文本：优先按 defaultValue 匹配菜单项的 text，
++// 没有 defaultValue 时显示第一项
++const menuDefaultText = (arg, menus) => {
++    if (!menus || !arg || !arg.menu) return undefined;
++    const entry = menus[arg.menu];
++    if (!entry) return undefined;
++    const items = Array.isArray(entry) ? entry : entry.items;
++    if (!items || !items.length) return undefined;
++    if (!isEmptyValue(arg.defaultValue)) {
++        for (let i = 0; i < items.length; i++) {
++            const item = items[i];
++            if (item && typeof item === 'object' &&
++                String(item.value) === String(arg.defaultValue)) {
++                return item.text !== undefined ? item.text : item.value;
++            }
++        }
++        return arg.defaultValue;
++    }
++    const first = items[0];
++    if (first === undefined || first === null) return undefined;
++    if (typeof first === 'object') {
++        return first.text !== undefined ? first.text : first.value;
++    }
++    return first;
++};
++
++// 渲染 text 各段：返回 {els, width}
++const renderSegments = (text, args, menus, color1, stroke) => {
++    const segments = parseSegments(text);
++    const els = [];
++    let x = PAD_L;
++    for (let i = 0; i < segments.length; i++) {
++        const segment = segments[i];
++        if (i > 0) x += SEG_GAP;
++        if (segment.type === 'text') {
++            const textWidth = measureText(segment.value);
++            if (textWidth <= 0) continue;
++            els.push(`<text x="${x}" y="${TEXT_BASELINE}" fill="#ffffff" font-size="12" ` +
++                `font-weight="bold">${escapeXml(segment.value)}</text>`);
++            x += textWidth;
++            continue;
++        }
++        let arg = args && Object.prototype.hasOwnProperty.call(args, segment.value) ?
++            args[segment.value] : {};
++        if (!arg || typeof arg !== 'object') arg = {};
++        const argType = arg.type || 'string';
++        if (arg.menu) {
++            // 下拉菜单插槽：深色胶囊 + 白字 + 右端小三角
++            const defaultValue = menuDefaultText(arg, menus);
++            const menuText = isEmptyValue(defaultValue) ? '' : String(defaultValue);
++            const menuTextWidth = measureText(menuText);
++            const menuSlotWidth = Math.max(menuTextWidth + 24, 24);
++            els.push(`<rect x="${x}" y="4" width="${menuSlotWidth}" height="${SLOT_H}" rx="12" ` +
++                `fill="${darken(color1, 0.85) || color1}"/>`);
++            if (menuText) {
++                els.push(`<text x="${x + 8}" y="${TEXT_BASELINE}" fill="#ffffff" font-size="12" ` +
++                    `font-weight="bold">${escapeXml(menuText)}</text>`);
++            }
++            const triangleX = x + menuSlotWidth - 12;
++            els.push(`<polygon points="${triangleX},13.5 ${triangleX + 7},13.5 ${triangleX + 3.5},19.5" ` +
++                'fill="#ffffff"/>');
++            x += menuSlotWidth;
++        } else if (argType === 'Boolean') {
++            els.push(`<path d="${booleanPath(x, 4, 24, SLOT_H)}" fill="${darken(color1, 0.75) || color1}"/>`);
++            x += 24;
++        } else if (argType === 'color') {
++            const fill = parseColor(arg.defaultValue) ? arg.defaultValue : FALLBACK_COLOR;
++            els.push(`<rect x="${x}" y="6" width="20" height="20" rx="4" fill="${fill}" ` +
++                'stroke="#ffffff" stroke-width="1.5"/>');
++            x += 20;
++        } else {
++            // number / string / angle 等：白色胶囊插槽
++            const value = isEmptyValue(arg.defaultValue) ? '' : String(arg.defaultValue);
++            const valueTextWidth = measureText(value);
++            const valueSlotWidth = Math.max(valueTextWidth + 16, 18);
++            els.push(`<rect x="${x}" y="4" width="${valueSlotWidth}" height="${SLOT_H}" rx="12" ` +
++                `fill="#ffffff" stroke="${stroke}" stroke-width="1.5"/>`);
++            if (value) {
++                els.push(`<text x="${x + ((valueSlotWidth - valueTextWidth) / 2)}" y="${TEXT_BASELINE}" ` +
++                    `fill="#575E75" font-size="12" font-weight="bold">${escapeXml(value)}</text>`);
++            }
++            x += valueSlotWidth;
++        }
++    }
++    return {els, width: x};
++};
++
++// 单个积木 → Scratch 3 风格 SVG
++const buildBlockSvg = (block, fallbackColor) => {
++    if (!block || typeof block !== 'object') return null;
++    const type = block.blockType || 'command';
++    if (type === 'label') return null;
++    if (type === 'xml') return null;
++
++    let color1 = FALLBACK_COLOR;
++    if (parseColor(block.color1)) color1 = block.color1;
++    else if (parseColor(fallbackColor)) color1 = fallbackColor;
++    const stroke = darken(color1, 0.75) || color1;
++
++    let shape;
++    if (type === 'reporter') shape = 'reporter';
++    else if (type === 'Boolean') shape = 'boolean';
++    else if (type === 'hat' || type === 'event') shape = 'hat';
++    else shape = 'command';
++    const height = shape === 'command' ? BLOCK_H + TONGUE_H : BLOCK_H;
++
++    const args = block.arguments && typeof block.arguments === 'object' ? block.arguments : {};
++    const menus = block.menus && typeof block.menus === 'object' ? block.menus : {};
++    const rendered = renderSegments(block.text, args, menus, color1, stroke);
++    const width = Math.max(rendered.width + PAD_R, MIN_WIDTHS[shape]);
++
++    let shapeElement;
++    if (shape === 'command') {
++        shapeElement = `<path d="${commandPath(width)}" fill="${color1}" stroke="${stroke}" stroke-width="1.5"/>`;
++    } else if (shape === 'hat') {
++        shapeElement = `<path d="${hatPath(width)}" fill="${color1}" stroke="${stroke}" stroke-width="1.5"/>`;
++    } else if (shape === 'boolean') {
++        shapeElement = `<path d="${booleanPath(0, 0, width, BLOCK_H)}" fill="${color1}" ` +
++            `stroke="${stroke}" stroke-width="1.5"/>`;
++    } else {
++        shapeElement = `<rect x="0" y="0" width="${width}" height="${BLOCK_H}" rx="16" ` +
++            `fill="${color1}" stroke="${stroke}" stroke-width="1.5"/>`;
++    }
++
++    // viewBox 外扩 1px，避免描边被裁掉一半
++    return '<svg xmlns="http://www.w3.org/2000/svg" ' +
++        `viewBox="-1 -1 ${width + 2} ${height + 2}" width="${width}" height="${height}" role="img">` +
++        `${shapeElement}${rendered.els.join('')}</svg>`;
++};
++
++const getBlockText = text => {
++    if (Array.isArray(text)) return text.length ? text[0] : '';
++    if (text && typeof text === 'object') {
++        return typeof text.default === 'string' ? text.default : '';
++    }
++    return text === undefined || text === null ? '' : String(text);
++};
++
++const ExtensionBlocks = ({extensions}) => {
++    if (!extensions || !extensions.length) return null;
++    const showGroupTitle = extensions.length > 1;
++    return (
++        <div className={styles.blocks}>
++            {extensions.map((extension, extensionIndex) => {
++                const blocks = Array.isArray(extension.blocks) ? extension.blocks : [];
++                const color = parseColor(extension.color1) ? extension.color1 : FALLBACK_COLOR;
++                return (
++                    <div
++                        className={styles.blocksGroup}
++                        key={extension.id || extensionIndex}
++                    >
++                        {showGroupTitle && (
++                            <div className={styles.blocksGroupTitle}>
++                                <span
++                                    className={styles.blocksGroupDot}
++                                    style={{backgroundColor: color}}
++                                />
++                                {extension.name}
++                            </div>
++                        )}
++                        {blocks.map((block, blockIndex) => {
++                            if (!block || typeof block !== 'object') return null;
++                            const text = getBlockText(block.text);
++                            if (block.blockType === 'label') {
++                                return (
++                                    <div
++                                        className={styles.blockLabel}
++                                        key={blockIndex}
++                                    >
++                                        {text}
++                                    </div>
++                                );
++                            }
++                            // 扩展级 menus 下放到积木，供菜单插槽取默认项
++                            const merged = block.menus ? block : {
++                                ...block,
++                                menus: extension.menus || {}
++                            };
++                            const svg = buildBlockSvg(merged, color);
++                            if (!svg) return null;
++                            return (
++                                <div
++                                    className={styles.blockRow}
++                                    dangerouslySetInnerHTML={{__html: svg}}
++                                    key={blockIndex}
++                                />
++                            );
++                        })}
++                    </div>
++                );
++            })}
++        </div>
++    );
++};
++
++ExtensionBlocks.propTypes = {
++    extensions: PropTypes.arrayOf(PropTypes.shape({
++        id: PropTypes.string,
++        name: PropTypes.string,
++        color1: PropTypes.string,
++        blocks: PropTypes.array,
++        menus: PropTypes.object
++    }))
++};
++
++export default ExtensionBlocks;
+diff --git a/node_modules/scratch-gui/src/components/tw-extension-detail-modal/extension-detail-modal.css b/node_modules/scratch-gui/src/components/tw-extension-detail-modal/extension-detail-modal.css
+new file mode 100644
+index 0000000..ce3bc0f
+--- /dev/null
++++ b/node_modules/scratch-gui/src/components/tw-extension-detail-modal/extension-detail-modal.css
+@@ -0,0 +1,240 @@
++@import "../../css/colors.css";
++@import "../../css/units.css";
++
++/* NeoWarp: 扩展详情页（扩展库卡片点击后的左右分栏弹窗） */
++
++.modal-overlay {
++    position: fixed;
++    top: 0;
++    left: 0;
++    right: 0;
++    bottom: 0;
++    z-index: 511;
++    background-color: rgba(0, 0, 0, 0.35);
++    backdrop-filter: blur(8px);
++    -webkit-backdrop-filter: blur(8px);
++}
++
++.modal-content {
++    outline: none;
++    width: 1040px;
++    max-width: calc(100vw - 96px);
++    height: 620px;
++    max-height: calc(100vh - 96px);
++    margin: 6vh auto 0;
++    padding: 0;
++    border-radius: 24px;
++    overflow: hidden;
++    /* NeoWarp: 毛玻璃背景 —— 半透明主题底色 + 背景模糊 + 高光描边 */
++    background: $ui-modal-background;
++    background: color-mix(in srgb, $ui-modal-background 46%, transparent);
++    backdrop-filter: blur(36px) saturate(180%);
++    -webkit-backdrop-filter: blur(36px) saturate(180%);
++    border: 1px solid rgba(255, 255, 255, 0.3);
++    box-shadow:
++        0 24px 64px rgba(0, 0, 0, 0.35),
++        inset 0 1px 0 rgba(255, 255, 255, 0.4);
++    font-family: 'HarmonyOS Sans SC', "Helvetica Neue", Helvetica, Arial, sans-serif;
++    color: $text-primary;
++}
++
++.layout {
++    display: flex;
++    flex-direction: row;
++    width: 100%;
++    height: 100%;
++    min-height: 0;
++}
++
++/* 左侧扩展图片：约占 2/5 宽度 */
++.image-pane {
++    position: relative;
++    display: flex;
++    flex: 0 0 40%;
++    align-items: center;
++    justify-content: center;
++    max-width: 40%;
++    overflow: hidden;
++    background: $ui-secondary;
++}
++
++.image-blur {
++    position: absolute;
++    top: -24px;
++    left: -24px;
++    right: -24px;
++    bottom: -24px;
++    background-position: center;
++    background-size: cover;
++    filter: blur(24px);
++    opacity: 0.5;
++}
++
++.image {
++    position: relative;
++    display: block;
++    width: 84%;
++    height: auto;
++    max-height: 76%;
++    border-radius: 14px;
++    object-fit: contain;
++    box-shadow: 0 16px 44px rgba(0, 0, 0, 0.35);
++    user-select: none;
++    -webkit-user-drag: none;
++}
++
++/* 右侧信息区（透明，透出毛玻璃背景） */
++.info-pane {
++    position: relative;
++    display: flex;
++    flex: 1 1 60%;
++    flex-direction: column;
++    min-width: 0;
++    background: transparent;
++}
++
++.close-button {
++    position: absolute;
++    top: 0.9rem;
++    right: 0.9rem;
++    z-index: 2;
++    width: 34px;
++    height: 34px;
++    padding: 0;
++    border: none;
++    border-radius: 50%;
++    background: $ui-black-transparent;
++    color: $text-primary;
++    font-size: 22px;
++    line-height: 1;
++    font-family: inherit;
++    cursor: pointer;
++    transition: background 0.15s ease, color 0.15s ease;
++}
++
++.close-button:hover {
++    background: $looks-secondary;
++    color: white;
++}
++
++.scroll-area {
++    flex: 1 1 auto;
++    min-height: 0;
++    overflow-y: auto;
++    padding: 2.25rem 2rem 1rem 2rem;
++}
++
++.title {
++    margin: 0 0 0.5rem 0;
++    padding-right: 2.5rem;
++    font-size: 1.75rem;
++    font-weight: 700;
++    line-height: 1.25;
++    word-break: break-word;
++}
++
++.author {
++    margin-bottom: 0.75rem;
++    font-size: 0.9rem;
++    font-weight: 600;
++    opacity: 0.7;
++    word-break: break-word;
++}
++
++.author a {
++    color: inherit;
++}
++
++.description {
++    margin-bottom: 1.5rem;
++    font-size: 0.95rem;
++    font-weight: 400;
++    line-height: 1.5;
++    word-break: break-word;
++}
++
++.blocks-title {
++    margin-bottom: 0.75rem;
++    font-size: 1rem;
++    font-weight: 700;
++}
++
++.blocks-state {
++    padding: 0.5rem 0;
++    font-size: 0.875rem;
++    opacity: 0.6;
++}
++
++.blocks-group {
++    margin-bottom: 0.75rem;
++}
++
++.blocks-group-title {
++    display: flex;
++    align-items: center;
++    margin: 0.5rem 0 0.5rem 0;
++    font-size: 0.85rem;
++    font-weight: 700;
++    opacity: 0.8;
++}
++
++.blocks-group-dot {
++    width: 10px;
++    height: 10px;
++    margin-right: 0.5rem;
++    border-radius: 50%;
++}
++
++.block-label {
++    margin: 0.5rem 0 0.25rem 0;
++    font-size: 0.75rem;
++    font-weight: 700;
++    opacity: 0.55;
++}
++
++.block-row {
++    display: flex;
++    margin-bottom: 0.5rem;
++    overflow-x: auto;
++}
++
++.block-row svg {
++    display: block;
++    flex: 0 0 auto;
++}
++
++/* 底部添加按钮 */
++.footer {
++    display: flex;
++    flex: 0 0 auto;
++    justify-content: flex-end;
++    padding: 0.9rem 2rem 1.25rem 2rem;
++    border-top: 1px solid $ui-black-transparent;
++}
++
++.add-button {
++    min-width: 120px;
++    padding: 0.6rem 2rem;
++    border: none;
++    border-radius: 10px;
++    background: $looks-secondary;
++    color: white;
++    font-family: inherit;
++    font-size: 1rem;
++    font-weight: 700;
++    cursor: pointer;
++    transition: transform 0.1s ease, opacity 0.15s ease;
++}
++
++.add-button:hover {
++    opacity: 0.9;
++}
++
++.add-button:active {
++    transform: scale(0.97);
++}
++
++.add-button:disabled {
++    cursor: auto;
++    opacity: 0.5;
++}
+diff --git a/node_modules/scratch-gui/src/components/tw-extension-detail-modal/extension-detail-modal.jsx b/node_modules/scratch-gui/src/components/tw-extension-detail-modal/extension-detail-modal.jsx
+new file mode 100644
+index 0000000..232f44b
+--- /dev/null
++++ b/node_modules/scratch-gui/src/components/tw-extension-detail-modal/extension-detail-modal.jsx
+@@ -0,0 +1,291 @@
++import PropTypes from 'prop-types';
++import React from 'react';
++import ReactModal from 'react-modal';
++import {FormattedMessage} from 'react-intl';
++import VM from 'scratch-vm';
++
++import log from '../../lib/log';
++import ExtensionBlocks from './extension-blocks.jsx';
++
++import styles from './extension-detail-modal.css';
++
++/**
++ * NeoWarp: 扩展详情页。
++ * 左侧为扩展图片（约占 2/5 宽度），右侧为标题、作者、简介、全部积木与添加按钮。
++ * 积木列表：优先让主进程解析扩展源码里的 getInfo()（渲染层 CSP 禁 eval），
++ * 内置扩展则直接调用 getInfo()（用 Object.create 避免执行构造函数，防止副作用）。
++ */
++
++const DEFAULT_COLOR1 = '#4C97FF';
++
++// 已解析过的积木列表缓存（按扩展 URL），重复打开详情页不再重新请求/解析
++const blocksCache = new Map();
++
++const resolveMessage = value => {
++    if (typeof value === 'string') return value;
++    if (value && typeof value === 'object' && typeof value.default === 'string') return value.default;
++    return '';
++};
++
++const normalizeBuiltinBlock = (block, fallbackOpcode) => {
++    if (!block || typeof block !== 'object') return null;
++    const rawText = Array.isArray(block.text) ? block.text[0] : block.text;
++    return {
++        opcode: block.opcode || fallbackOpcode,
++        blockType: String(block.blockType || ''),
++        text: resolveMessage(rawText),
++        arguments: block.arguments && typeof block.arguments === 'object' ? block.arguments : undefined
++    };
++};
++
++// 只读的 runtime 桩：getInfo() 里个别扩展会访问 runtime（如取舞台、监听事件），
++// 用桩避免触碰真实 VM（不注册扩展、不改舞台、不挂监听）。
++const createRuntimeStub = () => ({
++    on: () => {},
++    off: () => {},
++    once: () => {},
++    emit: () => {},
++    getTargetForStage: () => null,
++    targets: [],
++    currentStepTime: 33,
++    ioDevices: {},
++    peripheralExtensions: {},
++    registerPeripheralExtension: () => {}
++});
++
++const getBuiltinExtensionInfo = (vm, extensionId) => {
++    if (!vm || !vm.extensionManager || !vm.extensionManager.builtinExtensions) return null;
++    if (typeof extensionId !== 'string') return null;
++    const builtin = vm.extensionManager.builtinExtensions[extensionId];
++    if (typeof builtin !== 'function') return null;
++    try {
++        const ExtensionClass = builtin();
++        // 不执行构造函数（部分扩展会起定时器 / 注册外设），只借原型调用 getInfo
++        const instance = Object.create(ExtensionClass.prototype);
++        instance.runtime = createRuntimeStub();
++        const info = instance.getInfo();
++        if (!info || typeof info !== 'object') return null;
++
++        const blocks = [];
++        if (Array.isArray(info.blocks)) {
++            info.blocks.forEach(block => {
++                if (!block || block === '---') return;
++                const normalized = normalizeBuiltinBlock(block, block.opcode);
++                if (normalized) blocks.push(normalized);
++            });
++        } else if (info.blocks && typeof info.blocks === 'object') {
++            Object.keys(info.blocks).forEach(opcode => {
++                const normalized = normalizeBuiltinBlock(info.blocks[opcode], opcode);
++                if (normalized) blocks.push(normalized);
++            });
++        }
++        return {
++            id: resolveMessage(info.id) || extensionId,
++            name: resolveMessage(info.name) || extensionId,
++            color1: typeof info.color1 === 'string' ? info.color1 : DEFAULT_COLOR1,
++            color2: typeof info.color2 === 'string' ? info.color2 : undefined,
++            blocks,
++            menus: info.menus && typeof info.menus === 'object' ? info.menus : undefined
++        };
++    } catch (error) {
++        log.warn(`Failed to read builtin extension info for ${extensionId}`, error);
++        return null;
++    }
++};
++
++class ExtensionDetailModal extends React.Component {
++    constructor (props) {
++        super(props);
++        this.state = {
++            blocksStatus: 'loading',
++            blockExtensions: null
++        };
++        this.handleAddClick = this.handleAddClick.bind(this);
++        this.loadBlocks = this.loadBlocks.bind(this);
++    }
++    componentDidMount () {
++        this.loadBlocks();
++    }
++    componentDidUpdate (prevProps) {
++        if (prevProps.item !== this.props.item) {
++            this.loadBlocks();
++        }
++    }
++    componentWillUnmount () {
++        this.unmounted = true;
++    }
++    setBlocksFromBuiltin () {
++        const builtinInfo = getBuiltinExtensionInfo(this.props.vm, this.props.item.extensionId);
++        if (builtinInfo) {
++            this.setState({
++                blocksStatus: 'ready',
++                blockExtensions: [builtinInfo]
++            });
++        } else {
++            this.setState({
++                blocksStatus: 'error',
++                blockExtensions: null
++            });
++        }
++    }
++    loadBlocks () {
++        const item = this.props.item;
++        this.unmounted = false;
++        if (item.extensionURL && blocksCache.has(item.extensionURL)) {
++            const cached = blocksCache.get(item.extensionURL);
++            this.setState({
++                blocksStatus: 'ready',
++                blockExtensions: cached
++            });
++            return;
++        }
++        this.setState({
++            blocksStatus: 'loading',
++            blockExtensions: null
++        });
++        if (item.extensionURL &&
++            typeof EditorPreload !== 'undefined' &&
++            typeof EditorPreload.getExtensionBlocks === 'function') {
++            EditorPreload.getExtensionBlocks({url: item.extensionURL})
++                .then(result => {
++                    if (this.unmounted) return;
++                    if (result && result.ok && Array.isArray(result.extensions) && result.extensions.length) {
++                        blocksCache.set(item.extensionURL, result.extensions);
++                        this.setState({
++                            blocksStatus: 'ready',
++                            blockExtensions: result.extensions
++                        });
++                    } else {
++                        this.setBlocksFromBuiltin();
++                    }
++                })
++                .catch(error => {
++                    if (this.unmounted) return;
++                    log.warn('Failed to load extension blocks', error);
++                    this.setBlocksFromBuiltin();
++                });
++            return;
++        }
++        this.setBlocksFromBuiltin();
++    }
++    handleAddClick () {
++        if (this.props.adding) return;
++        this.props.onAdd(this.props.item);
++    }
++    render () {
++        const {adding, item, loaded, onClose} = this.props;
++        let credits = null;
++        if (item.credits && item.credits.length) {
++            credits = item.credits;
++        } else if (item.collaborator) {
++            credits = [item.collaborator];
++        } else if (item.mine) {
++            credits = ['我'];
++        }
++        return (
++            <ReactModal
++                isOpen
++                className={styles.modalContent}
++                overlayClassName={styles.modalOverlay}
++                contentLabel={typeof item.name === 'string' ? item.name : ''}
++                onRequestClose={onClose}
++            >
++                <div className={styles.layout}>
++                    <div className={styles.imagePane}>
++                        {item.rawURL ? (
++                            <React.Fragment>
++                                <div
++                                    className={styles.imageBlur}
++                                    style={{backgroundImage: `url("${item.rawURL}")`}}
++                                />
++                                <img
++                                    className={styles.image}
++                                    draggable={false}
++                                    src={item.rawURL}
++                                />
++                            </React.Fragment>
++                        ) : null}
++                    </div>
++                    <div className={styles.infoPane}>
++                        <button
++                            className={styles.closeButton}
++                            onClick={onClose}
++                            title="关闭"
++                        >
++                            ×
++                        </button>
++                        <div className={styles.scrollArea}>
++                            <h2 className={styles.title}>{item.name}</h2>
++                            {credits && (
++                                <div className={styles.author}>
++                                    <FormattedMessage
++                                        defaultMessage="Created by:"
++                                        description="Appears in the extension detail. Followed by a list of names."
++                                        id="tw.createdBy"
++                                    />
++                                    {' '}
++                                    {credits.map((credit, index) => (
++                                        <React.Fragment key={index}>
++                                            {credit}
++                                            {index !== credits.length - 1 && ', '}
++                                        </React.Fragment>
++                                    ))}
++                                </div>
++                            )}
++                            {item.description && (
++                                <div className={styles.description}>{item.description}</div>
++                            )}
++                            <div className={styles.blocksTitle}>积木</div>
++                            {this.state.blocksStatus === 'loading' && (
++                                <div className={styles.blocksState}>正在加载积木…</div>
++                            )}
++                            {this.state.blocksStatus === 'error' && (
++                                <div className={styles.blocksState}>暂时无法获取积木列表</div>
++                            )}
++                            {this.state.blocksStatus === 'ready' && (
++                                <ExtensionBlocks extensions={this.state.blockExtensions} />
++                            )}
++                        </div>
++                        <div className={styles.footer}>
++                            <button
++                                className={styles.addButton}
++                                disabled={adding || item.disabled}
++                                onClick={this.handleAddClick}
++                            >
++                                {adding ? '添加中…' : (loaded ? '打开' : '添加')}
++                            </button>
++                        </div>
++                    </div>
++                </div>
++            </ReactModal>
++        );
++    }
++}
++
++ExtensionDetailModal.propTypes = {
++    vm: PropTypes.instanceOf(VM).isRequired,
++    item: PropTypes.shape({
++        name: PropTypes.oneOfType([PropTypes.string, PropTypes.node]),
++        description: PropTypes.oneOfType([PropTypes.string, PropTypes.node]),
++        rawURL: PropTypes.string,
++        credits: PropTypes.arrayOf(PropTypes.oneOfType([PropTypes.string, PropTypes.node])),
++        collaborator: PropTypes.string,
++        extensionId: PropTypes.string,
++        extensionURL: PropTypes.string,
++        incompatibleWithScratch: PropTypes.bool,
++        disabled: PropTypes.bool,
++        mine: PropTypes.bool,
++        unsandboxed: PropTypes.bool
++    }).isRequired,
++    loaded: PropTypes.bool,
++    adding: PropTypes.bool,
++    onAdd: PropTypes.func.isRequired,
++    onClose: PropTypes.func.isRequired
++};
++
++ExtensionDetailModal.defaultProps = {
++    loaded: false,
++    adding: false
++};
++
++export default ExtensionDetailModal;
 diff --git a/node_modules/scratch-gui/src/components/tw-invalid-project-modal/invalid-project-modal.jsx b/node_modules/scratch-gui/src/components/tw-invalid-project-modal/invalid-project-modal.jsx
 index 0a1aeff..0eb873e 100644
 --- a/node_modules/scratch-gui/src/components/tw-invalid-project-modal/invalid-project-modal.jsx
@@ -14074,10 +14951,10 @@ index 0000000..fd43e45
 +    color: white;
 +}
 diff --git a/node_modules/scratch-gui/src/containers/extension-library.jsx b/node_modules/scratch-gui/src/containers/extension-library.jsx
-index 99f170d..ffa2bfa 100644
+index 99f170d..bf67906 100644
 --- a/node_modules/scratch-gui/src/containers/extension-library.jsx
 +++ b/node_modules/scratch-gui/src/containers/extension-library.jsx
-@@ -12,8 +12,31 @@ import extensionLibraryContent, {
+@@ -12,14 +12,44 @@ import extensionLibraryContent, {
  } from '../lib/libraries/extensions/index.jsx';
  import extensionTags from '../lib/libraries/tw-extension-tags';
  
@@ -14101,6 +14978,7 @@ index 99f170d..ffa2bfa 100644
 +
  import LibraryComponent from '../components/library/library.jsx';
 +import MyExtensionModal from '../components/tw-my-extension-modal/my-extension-modal.jsx';
++import ExtensionDetailModal from '../components/tw-extension-detail-modal/extension-detail-modal.jsx';
  import extensionIcon from '../components/action-menu/icon--sprite.svg';
 +import styles from './extension-library.css';
 +
@@ -14109,7 +14987,19 @@ index 99f170d..ffa2bfa 100644
  
  const messages = defineMessages({
      extensionTitle: {
-@@ -88,12 +111,28 @@ class ExtensionLibrary extends React.PureComponent {
+         defaultMessage: 'Choose an Extension',
+         description: 'Heading for the extension library',
+         id: 'gui.extensionLibrary.chooseAnExtension'
++    },
++    incompatible: {
++        // eslint-disable-next-line max-len
++        defaultMessage: 'This extension is incompatible with Scratch. Projects made with it cannot be uploaded to the Scratch website. Are you sure you want to enable it?',
++        description: 'Confirm loading Scratch-incompatible extension',
++        id: 'tw.confirmIncompatibleExtension'
+     }
+ });
+ 
+@@ -88,12 +118,33 @@ class ExtensionLibrary extends React.PureComponent {
      constructor (props) {
          super(props);
          bindAll(this, [
@@ -14124,7 +15014,9 @@ index 99f170d..ffa2bfa 100644
 +            'handleOpenAddModal',
 +            'handleCloseModal',
 +            'handleSaveExtension',
-+            'handleContextMenuRef'
++            'handleContextMenuRef',
++            'handleCloseDetail',
++            'handleAddFromDetail'
          ]);
          this.state = {
              gallery: cachedGallery,
@@ -14136,11 +15028,14 @@ index 99f170d..ffa2bfa 100644
 +            // NeoWarp: 本地 Expands 扩展（NeoWarp 标签）
 +            neowarpExtensions: [],
 +            contextMenu: null,
-+            modalState: null
++            modalState: null,
++            // NeoWarp: 扩展详情页（点击卡片先看详情，「添加」按钮才真正加载）
++            detailItem: null,
++            detailAdding: false
          };
      }
      componentDidMount () {
-@@ -120,6 +159,25 @@ class ExtensionLibrary extends React.PureComponent {
+@@ -120,6 +171,25 @@ class ExtensionLibrary extends React.PureComponent {
                      clearTimeout(timeout);
                  });
          }
@@ -14166,7 +15061,7 @@ index 99f170d..ffa2bfa 100644
      }
      handleItemSelect (item) {
          if (item.href) {
-@@ -128,6 +186,11 @@ class ExtensionLibrary extends React.PureComponent {
+@@ -128,6 +198,11 @@ class ExtensionLibrary extends React.PureComponent {
  
          const extensionId = item.extensionId;
  
@@ -14178,21 +15073,81 @@ index 99f170d..ffa2bfa 100644
          if (extensionId === 'custom_extension') {
              this.props.onOpenCustomExtensionModal();
              return;
-@@ -144,6 +207,10 @@ class ExtensionLibrary extends React.PureComponent {
-             if (this.props.vm.extensionManager.isExtensionLoaded(extensionId)) {
-                 this.props.onCategorySelected(extensionId);
-             } else {
-+                // If this is a my-extension that's unsandboxed, trust it first
-+                if (item.mine && item.unsandboxed) {
-+                    manuallyTrustExtension(url);
-+                }
-                 this.props.vm.extensionManager.loadExtensionURL(url)
-                     .then(() => {
-                         this.props.onCategorySelected(extensionId);
-@@ -156,10 +223,169 @@ class ExtensionLibrary extends React.PureComponent {
-             }
+@@ -139,27 +214,238 @@ class ExtensionLibrary extends React.PureComponent {
+             return;
          }
-     }
+ 
++        // NeoWarp: 点击扩展卡片先展示详情页（图片 / 作者 / 简介 / 全部积木），
++        // 真正加载扩展改由详情页里的「添加」按钮触发。
++        this.setState({
++            detailItem: item,
++            detailAdding: false
++        });
++    }
++    handleCloseDetail () {
++        this.setState({
++            detailItem: null,
++            detailAdding: false
++        });
++    }
++    handleAddFromDetail (item) {
++        const extensionId = item.extensionId;
+         const url = item.extensionURL ? item.extensionURL : extensionId;
+-        if (!item.disabled) {
+-            if (this.props.vm.extensionManager.isExtensionLoaded(extensionId)) {
++
++        if (this.props.vm.extensionManager.isExtensionLoaded(extensionId)) {
++            this.setState({
++                detailItem: null,
++                detailAdding: false
++            });
++            this.props.onRequestClose();
++            this.props.onCategorySelected(extensionId);
++            return;
++        }
++
++        // NeoWarp: 「与 Scratch 社区不兼容」的提示移到点「添加」之后，
++        // 先展示详情页再确认。
++        if (
++            item.incompatibleWithScratch &&
++            // eslint-disable-next-line no-alert
++            !confirm(this.props.intl.formatMessage(messages.incompatible))
++        ) {
++            return;
++        }
++
++        // If this is a my-extension that's unsandboxed, trust it first
++        if (item.mine && item.unsandboxed) {
++            manuallyTrustExtension(url);
++        }
++
++        this.setState({detailAdding: true});
++        this.props.vm.extensionManager.loadExtensionURL(url)
++            .then(() => {
++                this.setState({
++                    detailItem: null,
++                    detailAdding: false
++                });
++                this.props.onRequestClose();
+                 this.props.onCategorySelected(extensionId);
+-            } else {
+-                this.props.vm.extensionManager.loadExtensionURL(url)
+-                    .then(() => {
+-                        this.props.onCategorySelected(extensionId);
+-                    })
+-                    .catch(err => {
+-                        log.error(err);
+-                        // eslint-disable-next-line no-alert
+-                        alert(err);
+-                    });
++            })
++            .catch(err => {
++                this.setState({detailAdding: false});
++                log.error(err);
++                // eslint-disable-next-line no-alert
++                alert(err);
++            });
++    }
 +    handleItemContextMenu (item, event) {
 +        // Don't show context menu for the "add" card
 +        if (item.extensionId === 'add_my_extension') {
@@ -14203,7 +15158,7 @@ index 99f170d..ffa2bfa 100644
 +                x: event.clientX,
 +                y: event.clientY,
 +                item
-+            }
+             }
 +        });
 +    }
 +    handleCloseContextMenu () {
@@ -14266,7 +15221,7 @@ index 99f170d..ffa2bfa 100644
 +        } else {
 +            const id = generateId();
 +            addMyExtension({id, ...data});
-+        }
+         }
 +        this.handleCloseModal();
 +    }
 +    buildMyExtensionItems () {
@@ -14338,21 +15293,31 @@ index 99f170d..ffa2bfa 100644
 +                </button>
 +            </div>
 +        );
-+    }
+     }
      render () {
          let library = null;
          if (this.state.gallery || this.state.galleryError || this.state.galleryTimedOut) {
 -            library = extensionLibraryContent.map(toLibraryItem);
++            // NeoWarp: 真实的扩展卡片选中时保持扩展库打开，让详情页浮在库上方；
++            // 「添加我的扩展 / 自定义扩展 / 自定义报告积木」等特殊卡片保持原行为。
++            const noDetailIds = new Set(['add_my_extension', 'custom_extension', 'procedures_enable_return']);
++            const toDetailLibraryItem = extension => {
++                const item = toLibraryItem(extension);
++                if (item && typeof item === 'object' && !noDetailIds.has(item.extensionId)) {
++                    return Object.assign({}, item, {keepOpenOnSelect: true});
++                }
++                return item;
++            };
 +            // NeoWarp: 本地 Expands 扩展排在最前（NeoWarp 标签）
-+            const neowarpItems = this.state.neowarpExtensions.map(toLibraryItem);
++            const neowarpItems = this.state.neowarpExtensions.map(toDetailLibraryItem);
 +            library = [
 +                ...neowarpItems,
-+                ...extensionLibraryContent.map(toLibraryItem)
++                ...extensionLibraryContent.map(toDetailLibraryItem)
 +            ];
 +            library.push('---');
 +
 +            // Add "我的扩展" section: add card + my extensions
-+            const myItems = this.buildMyExtensionItems().map(toLibraryItem);
++            const myItems = this.buildMyExtensionItems().map(toDetailLibraryItem);
 +            const addCard = toLibraryItem(this.buildAddCard());
 +            library.push(addCard);
 +            library.push(...myItems);
@@ -14360,7 +15325,17 @@ index 99f170d..ffa2bfa 100644
              library.push('---');
              if (this.state.gallery) {
                  library.push(toLibraryItem(galleryMore));
-@@ -178,17 +404,29 @@ class ExtensionLibrary extends React.PureComponent {
+@@ -168,7 +454,8 @@ class ExtensionLibrary extends React.PureComponent {
+                     ...this.state.gallery
+                         .filter(i => i.extensionId !== 'faceSensing')
+                         .map(i => translateGalleryItem(i, locale))
+-                        .map(toLibraryItem)
++                        // NeoWarp: 画廊扩展同样先开详情页，保持扩展库打开
++                        .map(toDetailLibraryItem)
+                 );
+             } else if (this.state.galleryError) {
+                 library.push(toLibraryItem(galleryError));
+@@ -178,17 +465,41 @@ class ExtensionLibrary extends React.PureComponent {
          }
  
          return (
@@ -14397,6 +15372,18 @@ index 99f170d..ffa2bfa 100644
 +                        onClose={this.handleCloseModal}
 +                    />
 +                )}
++                {this.state.detailItem && (
++                    <ExtensionDetailModal
++                        adding={this.state.detailAdding}
++                        item={this.state.detailItem}
++                        loaded={this.props.vm.extensionManager.isExtensionLoaded(
++                            this.state.detailItem.extensionId
++                        )}
++                        vm={this.props.vm}
++                        onAdd={this.handleAddFromDetail}
++                        onClose={this.handleCloseDetail}
++                    />
++                )}
 +            </React.Fragment>
          );
      }
@@ -14415,10 +15402,30 @@ index 87f18f7..5ae8725 100644
          targetIsStage: (
              state.scratchGui.targets.stage &&
 diff --git a/node_modules/scratch-gui/src/containers/library-item.jsx b/node_modules/scratch-gui/src/containers/library-item.jsx
-index 65ad50d..cb1d77c 100644
+index 65ad50d..3d816e4 100644
 --- a/node_modules/scratch-gui/src/containers/library-item.jsx
 +++ b/node_modules/scratch-gui/src/containers/library-item.jsx
-@@ -20,6 +20,7 @@ class LibraryItem extends React.PureComponent {
+@@ -1,25 +1,17 @@
+ import bindAll from 'lodash.bindall';
+ import PropTypes from 'prop-types';
+ import React from 'react';
+-import {injectIntl, intlShape, defineMessages} from 'react-intl';
++import {injectIntl} from 'react-intl';
+ 
+ import LibraryItemComponent from '../components/library-item/library-item.jsx';
+ 
+-const messages = defineMessages({
+-    incompatible: {
+-        // eslint-disable-next-line max-len
+-        defaultMessage: 'This extension is incompatible with Scratch. Projects made with it cannot be uploaded to the Scratch website. Are you sure you want to enable it?',
+-        description: 'Confirm loading Scratch-incompatible extension',
+-        id: 'tw.confirmIncompatibleExtension'
+-    }
+-});
+-
+ class LibraryItem extends React.PureComponent {
+     constructor (props) {
+         super(props);
          bindAll(this, [
              'handleBlur',
              'handleClick',
@@ -14426,7 +15433,25 @@ index 65ad50d..cb1d77c 100644
              'handleFavorite',
              'handleFocus',
              'handleKeyPress',
-@@ -71,6 +72,13 @@ class LibraryItem extends React.PureComponent {
+@@ -48,15 +40,8 @@ class LibraryItem extends React.PureComponent {
+             return;
+         }
+ 
+-        if (
+-            !this.props.favorite &&
+-            this.props.incompatibleWithScratch &&
+-            !e.shiftKey &&
+-            // eslint-disable-next-line no-alert
+-            !confirm(this.props.intl.formatMessage(messages.incompatible))
+-        ) {
+-            return;
+-        }
++        // Note: the incompatible-with-Scratch confirmation now happens when the
++        // user presses "Add" in the extension detail modal instead of on click.
+ 
+         if (!this.props.disabled) {
+             if (this.props.href) {
+@@ -71,6 +56,13 @@ class LibraryItem extends React.PureComponent {
          e.stopPropagation();
          this.props.onFavorite(this.props.id);
      }
@@ -14440,7 +15465,7 @@ index 65ad50d..cb1d77c 100644
      handleFocus (id) {
          if (!this.props.showPlayButton) {
              this.handleMouseEnter(id);
-@@ -166,6 +174,7 @@ class LibraryItem extends React.PureComponent {
+@@ -166,6 +158,7 @@ class LibraryItem extends React.PureComponent {
                  showPlayButton={this.props.showPlayButton}
                  onBlur={this.handleBlur}
                  onClick={this.handleClick}
@@ -14448,7 +15473,23 @@ index 65ad50d..cb1d77c 100644
                  onFocus={this.handleFocus}
                  onKeyPress={this.handleKeyPress}
                  onMouseEnter={this.handleMouseEnter}
-@@ -218,6 +227,7 @@ LibraryItem.propTypes = {
+@@ -178,7 +171,6 @@ class LibraryItem extends React.PureComponent {
+ }
+ 
+ LibraryItem.propTypes = {
+-    intl: intlShape,
+     bluetoothRequired: PropTypes.bool,
+     collaborator: PropTypes.string,
+     description: PropTypes.oneOfType([
+@@ -199,7 +191,6 @@ LibraryItem.propTypes = {
+         })
+     ),
+     id: PropTypes.number.isRequired,
+-    incompatibleWithScratch: PropTypes.bool,
+     insetIconURL: PropTypes.string,
+     internetConnectionRequired: PropTypes.bool,
+     isPlaying: PropTypes.bool,
+@@ -218,6 +209,7 @@ LibraryItem.propTypes = {
      })),
      favorite: PropTypes.bool,
      onFavorite: PropTypes.func,
